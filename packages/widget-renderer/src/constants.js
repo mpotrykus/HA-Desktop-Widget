@@ -27,5 +27,5 @@ export const DEFAULT_WINDOW_Y = 100;
 export const DEFAULT_WINDOW_WIDTH = 500;
 export const DEFAULT_WINDOW_HEIGHT = 600;
 export const DEFAULT_OPACITY = 0.95;
-export const MIN_OPACITY = 0.5;
+export const MIN_OPACITY = 0;
 export const MAX_OPACITY = 1.0;

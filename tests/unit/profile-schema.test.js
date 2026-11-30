@@ -74,7 +74,7 @@ describe('normalizeProfileDocument', () => {
     expect(normalized.opacity).toBe(1);
     expect(normalized.frostedGlass).toBe(false);
 
-    expect(normalizeProfileDocument({ opacity: 0.1 }).opacity).toBe(0.5);
+    expect(normalizeProfileDocument({ opacity: -0.1 }).opacity).toBe(0);
   });
 
   test.each([[null], [''], ['  '], [false], [true], [{}], [[]], ['abc']])(
@@ -87,7 +87,7 @@ describe('normalizeProfileDocument', () => {
   test('still reads opacity written as a number or as numeric text', () => {
     expect(normalizeProfileDocument({ opacity: 0.8 }).opacity).toBe(0.8);
     expect(normalizeProfileDocument({ opacity: '0.7' }).opacity).toBe(0.7);
-    expect(normalizeProfileDocument({ opacity: 0 }).opacity).toBe(0.5);
+    expect(normalizeProfileDocument({ opacity: 0 }).opacity).toBe(0);
   });
 
   test.each([[null], ['not a list'], [{ id: 'a' }], [42], [false]])(

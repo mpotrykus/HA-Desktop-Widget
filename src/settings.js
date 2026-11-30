@@ -3431,17 +3431,22 @@ function initCustomEntityIconsUI() {
 }
 
 /**
- * Map a stored window opacity (0.5-1.0) to the Window Opacity slider position (1-100).
+ * Map a stored window opacity (0-1) to the Window Opacity slider position (0-100).
  * @param {number} opacity - Stored opacity.
  * @returns {number} Slider position.
  */
+function readOpacitySliderPosition(slider) {
+  const position = parseInt(slider.value, 10);
+  return Number.isFinite(position) ? position : 90;
+}
+
 function opacityToSliderValue(opacity) {
-  const storedOpacity = Math.max(0.5, Math.min(1, opacity || 0.95));
-  return Math.round(1 + (storedOpacity - 0.5) * 198);
+  const storedOpacity = Number.isFinite(opacity) ? Math.max(0, Math.min(1, opacity)) : 0.95;
+  return Math.round(storedOpacity * 100);
 }
 
 /**
- * Map a Window Opacity slider position (1-100) back to an opacity (0.5-1.0).
+ * Map a Window Opacity slider position (0-100) back to an opacity (0-1).
  *
  * The slider has 100 steps, so most stored opacities (the 0.95 default included) sit between two
  * of them. While the slider still shows the position the stored value loaded at, the stored value
@@ -3452,13 +3457,13 @@ function opacityToSliderValue(opacity) {
  */
 function sliderValueToOpacity(sliderValue, storedOpacity) {
   if (
-    storedOpacity >= 0.5 &&
+    storedOpacity >= 0 &&
     storedOpacity <= 1 &&
     sliderValue === opacityToSliderValue(storedOpacity)
   ) {
     return storedOpacity;
   }
-  return 0.5 + ((sliderValue - 1) * 0.5) / 99;
+  return Math.max(0, Math.min(100, sliderValue)) / 100;
 }
 
 /**
@@ -3470,7 +3475,7 @@ function updateOpacityReadout() {
   const slider = document.getElementById('opacity-slider');
   const readout = document.getElementById('opacity-value');
   if (!slider || !readout) return;
-  const opacity = sliderValueToOpacity(parseInt(slider.value, 10) || 90, state.CONFIG?.opacity);
+  const opacity = sliderValueToOpacity(readOpacitySliderPosition(slider), state.CONFIG?.opacity);
   const text = formatPercent(Math.round(opacity * 100));
   readout.textContent = text;
   // The thumb's position (1 to 100) is not the opacity; a screen reader announces the percentage.
@@ -3481,15 +3486,15 @@ function updateOpacityReadout() {
  * Read preview controls from the DOM and derive window effect values.
  *
  * Reads the #opacity-slider and #frosted-glass inputs; if either is missing, returns `null`.
- * Maps the slider (1–100, default 90) to an opacity value in the range 0.5–1.0 and reads the frosted glass checkbox state.
- * @returns {{opacity: number, frostedGlass: boolean} | null} An object with `opacity` (0.5–1.0) and `frostedGlass` boolean, or `null` if required inputs are not present.
+ * Maps the slider (0–100, default 90) to an opacity value in the range 0–1 and reads the frosted glass checkbox state.
+ * @returns {{opacity: number, frostedGlass: boolean} | null} An object with `opacity` (0–1) and `frostedGlass` boolean, or `null` if required inputs are not present.
  */
 function getPreviewValuesFromInputs() {
   const opacitySlider = document.getElementById('opacity-slider');
   const frostedGlass = document.getElementById('frosted-glass');
   if (!opacitySlider || !frostedGlass) return null;
 
-  const sliderValue = parseInt(opacitySlider.value, 10) || 90;
+  const sliderValue = readOpacitySliderPosition(opacitySlider);
   const opacity = sliderValueToOpacity(sliderValue, state.CONFIG?.opacity);
   const frostedGlassEnabled = !!frostedGlass.checked;
 
@@ -3582,7 +3587,7 @@ function cancelPreviewWindowEffects() {
 /** The window effects a config saves, which closing Settings restores. */
 function savedWindowEffects(config) {
   return {
-    opacity: Math.max(0.5, Math.min(1, config?.opacity || 0.95)),
+    opacity: Number.isFinite(config?.opacity) ? Math.max(0, Math.min(1, config.opacity)) : 0.95,
     frostedGlass: !!config?.frostedGlass,
     weatherEffectsEnabled: !!config?.frostedGlass && !!config?.ui?.weatherEffectsEnabled,
     weatherOverride: config?.ui?.weatherOverride || 'auto',
@@ -5583,7 +5588,24 @@ function fillSettingControls(config) {
     const value = settingsFields.settingValue(config, path);
     if (control.type === 'checkbox') control.checked = !!value;
     else control.value = value === undefined ? '' : String(value);
-    if (preview) control.onchange = previewAppearance;
+    if (control.type === 'range') {
+      const readout = document.getElementById(`${id}-value`);
+      const showValue = () => {
+        const text =
+          readout?.dataset.unit === 'px'
+            ? `${control.value}px`
+            : formatPercent(Number(control.value));
+        if (readout) readout.textContent = text;
+        control.setAttribute('aria-valuetext', text);
+      };
+      showValue();
+      control.oninput = () => {
+        showValue();
+        if (preview) previewAppearance();
+      };
+    } else if (preview) {
+      control.onchange = previewAppearance;
+    }
   });
 }
 
@@ -5595,7 +5617,11 @@ function readSettingControls(config) {
     settingsFields.storeSetting(
       config,
       path,
-      control.type === 'checkbox' ? !!control.checked : control.value
+      control.type === 'checkbox'
+        ? !!control.checked
+        : control.type === 'range'
+          ? Number(control.value)
+          : control.value
     );
   });
   return config;
@@ -6318,7 +6344,9 @@ async function openSettings(uiHooks) {
     void refreshProfileSyncBackups();
     void refreshCloudSyncAccount();
 
-    const storedOpacity = Math.max(0.5, Math.min(1, state.CONFIG.opacity || 0.95));
+    const storedOpacity = Number.isFinite(state.CONFIG.opacity)
+      ? Math.max(0, Math.min(1, state.CONFIG.opacity))
+      : 0.95;
     const sliderScale = opacityToSliderValue(storedOpacity);
     if (opacitySlider) opacitySlider.value = sliderScale;
     updateOpacityReadout();
@@ -7142,7 +7170,7 @@ async function persistSettings() {
     const startWithWindows = document.getElementById('start-with-windows');
 
     if (opacitySlider) {
-      const sliderValue = parseInt(opacitySlider.value) || 90;
+      const sliderValue = readOpacitySliderPosition(opacitySlider);
       nextConfig.opacity = sliderValueToOpacity(sliderValue, currentConfig.opacity);
     }
 

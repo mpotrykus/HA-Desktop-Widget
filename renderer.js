@@ -110,9 +110,18 @@ const {
   getPointerScreenFactor,
 } = desktopPinResize;
 const IS_SPECIAL_PIN_MODE = IS_DESKTOP_PIN_MODE || IS_ALERT_POPUP_MODE;
+// Settings in a window of its own: the full renderer with a Home Assistant connection of its own
+// for the entity pickers, but none of the jobs the main window does once (tray, alerts, hotkeys,
+// publishing to the pins).
+const IS_SETTINGS_MODE = WINDOW_MODE === 'settings';
 const DESKTOP_PIN_ENTITY_ID = WINDOW_QUERY.get('entityId') || '';
 // Only the main window renders tray entity icons; pin windows share this script but not the job.
-if (window.electronAPI && !IS_SPECIAL_PIN_MODE && getRendererHost().capabilities.supportsTray) {
+if (
+  window.electronAPI &&
+  !IS_SPECIAL_PIN_MODE &&
+  !IS_SETTINGS_MODE &&
+  getRendererHost().capabilities.supportsTray
+) {
   initTrayEntityIcons({ electronAPI: window.electronAPI, platform: window.electronAPI.platform });
 }
 let desktopPinEditMode = false;
@@ -260,18 +269,21 @@ function updateMainConnectionState(nextState) {
     lastManualRetryAt = 0;
     retryFeedbackUntil = 0;
   }
-  if (!IS_DESKTOP_PIN_MODE) {
+  if (!IS_DESKTOP_PIN_MODE && !IS_SETTINGS_MODE) {
     window.electronAPI
       .publishHaConnectionState?.(nextState === 'demo' ? 'connected' : nextState)
       ?.catch((error) => {
         log.warn('Failed to publish Home Assistant connection state:', error);
       });
   }
-  if (!IS_DESKTOP_PIN_MODE && nextState !== 'connected') setTrayEntityConnectionState(false);
+  if (!IS_DESKTOP_PIN_MODE && !IS_SETTINGS_MODE && nextState !== 'connected') {
+    setTrayEntityConnectionState(false);
+  }
 }
 let firstRunWizard = null;
 let firstRunSettingsObserver = null;
 let configuredRuntimeStarted = false;
+let settingsConnectionStarted = false;
 let climateDemoController = null;
 let desktopCompanionClient = null;
 let desktopPinStatePublishingActive = false;
@@ -615,7 +627,7 @@ function publishDesktopPinSnapshot({ coalesce = false } = {}) {
 // the only writer of desktopPinStatePublishingActive; callers that need a publish even
 // without an inactive→active transition pass force.
 function refreshDesktopPinStatePublishing({ force = false, coalesce = true } = {}) {
-  if (IS_DESKTOP_PIN_MODE) return;
+  if (IS_DESKTOP_PIN_MODE || IS_SETTINGS_MODE) return;
   const active = hasDesktopPinsConfigured();
   const becameActive = active !== desktopPinStatePublishingActive;
   desktopPinStatePublishingActive = active;
@@ -639,7 +651,7 @@ function refreshDesktopPinStatePublishing({ force = false, coalesce = true } = {
  * (force), or one of the entities, its name or its icon changed.
  */
 function publishOmarchyBarTiles({ force = false } = {}) {
-  if (IS_DESKTOP_PIN_MODE) return;
+  if (IS_DESKTOP_PIN_MODE || IS_SETTINGS_MODE) return;
   const ids = Array.isArray(state.CONFIG?.omarchyBarEntities)
     ? state.CONFIG.omarchyBarEntities
     : [];
@@ -686,7 +698,7 @@ function publishChangedOmarchyBarTiles(changes) {
 }
 
 function publishChangedDesktopPins(changes) {
-  if (!hasDesktopPinsConfigured()) return;
+  if (IS_SETTINGS_MODE || !hasDesktopPinsConfigured()) return;
   // Only a removed pin changes what main holds; the rest of the home is not published.
   if (changes.some(({ entityId, entity }) => !entity && isDesktopPinEntity(entityId))) {
     // A full snapshot is the only renderer-to-main IPC operation that can remove
@@ -774,7 +786,7 @@ if (!IS_SPECIAL_PIN_MODE) {
   );
 }
 haSession.subscribe(checkAlertsForStateChanges);
-if (!IS_DESKTOP_PIN_MODE) {
+if (!IS_DESKTOP_PIN_MODE && !IS_SETTINGS_MODE) {
   haSession.subscribe(updateTrayForStateChanges);
   haSession.subscribe(updateTrayWhileHidden, { immediate: true });
 }
@@ -809,6 +821,17 @@ function getSettingsUiHooks() {
 
 function openSettingsModal() {
   dismissConnectionToasts({ includeStartupWarnings: true });
+  if (!IS_SETTINGS_MODE && typeof window.electronAPI?.openSettingsWindow === 'function') {
+    void Promise.resolve(window.electronAPI.openSettingsWindow())
+      .then((result) => {
+        if (result?.success !== true) settings.openSettings(getSettingsUiHooks());
+      })
+      .catch((error) => {
+        log.error('Failed to open the Settings window:', error);
+        settings.openSettings(getSettingsUiHooks());
+      });
+    return;
+  }
   settings.openSettings(getSettingsUiHooks());
 }
 
@@ -2090,6 +2113,29 @@ function describeRendererConfigChange(renderedConfig, appliedConfig, nextConfig)
   };
 }
 
+function applyWindowLockState(locked) {
+  document.body.classList.toggle('window-locked', locked);
+  const button = document.getElementById('window-lock-btn');
+  if (!button) return;
+  button.setAttribute('aria-pressed', locked ? 'true' : 'false');
+  const label = locked ? t('Unlock window position and size') : t('Lock window position and size');
+  button.title = label;
+  button.setAttribute('aria-label', label);
+}
+
+async function toggleWindowLock() {
+  const next = !state.CONFIG?.windowLocked;
+  try {
+    const result = await window.electronAPI.setWindowLocked(next);
+    if (!result?.success) throw new Error(result?.error || 'Could not change the window lock');
+    state.setConfig({ ...state.CONFIG, windowLocked: next });
+    applyWindowLockState(next);
+  } catch (error) {
+    log.error('Failed to toggle window lock:', error);
+    dialogs.showToast(t('Could not change the window lock'), 'error', 3000);
+  }
+}
+
 function applyRendererConfig(nextConfig) {
   if (!nextConfig || !nextConfig.homeAssistant) return;
   const nextRevision = Number(nextConfig.configRevision);
@@ -2151,6 +2197,7 @@ function applyRendererConfig(nextConfig) {
     uiUtils.applyAccentTheme(state.CONFIG.ui?.accent || 'original');
     uiUtils.applyBackgroundTheme(state.CONFIG.ui?.background || 'original');
     uiUtils.applyUiPreferences(state.CONFIG.ui || {});
+    applyWindowLockState(!!state.CONFIG.windowLocked);
     // The palette can change the theme, which the window effects' alphas follow, so it goes first.
     applyDesktopAppearance(state.CONFIG);
     uiUtils.applyWindowEffects(state.CONFIG || {});
@@ -2226,7 +2273,7 @@ async function refreshLocaleBootstrap() {
   if (!window?.electronAPI?.getLocaleBootstrap) return null;
   const bootstrap = await window.electronAPI.getLocaleBootstrap();
   setLocaleBootstrap(bootstrap || {});
-  if (!IS_SPECIAL_PIN_MODE) refreshTrayEntityIcons({ force: true });
+  if (!IS_SPECIAL_PIN_MODE && !IS_SETTINGS_MODE) refreshTrayEntityIcons({ force: true });
   applyPlatformKeyNames();
   translateDocument(document);
   const locale = bootstrap?.activeLocale || '';
@@ -2641,7 +2688,7 @@ haSession.on('authenticated', () => {
   // reconnectAttempts is not reset here but once the states arrive: a server that accepts the
   // login and then cannot send them would otherwise be retried at the shortest delay each time.
   oauthAuthRecoveryAttempted = false;
-  if (!IS_DESKTOP_PIN_MODE) setTrayEntityConnectionState(false);
+  if (!IS_DESKTOP_PIN_MODE && !IS_SETTINGS_MODE) setTrayEntityConnectionState(false);
   updateMainConnectionState('connecting');
   browserReportedOffline = false;
   setDesktopPinConnectionIssue('');
@@ -2712,7 +2759,7 @@ haSession.on('snapshot', ({ entityIds }) => {
   // Whatever the failure toasts said is over: a red "unable to reach Home Assistant"
   // must not outlive the recovery.
   dismissConnectionToasts();
-  if (!IS_DESKTOP_PIN_MODE) {
+  if (!IS_DESKTOP_PIN_MODE && !IS_SETTINGS_MODE) {
     setTrayEntityConnectionState(true, entityIds);
     refreshTrayEntityIcons({ force: true });
   }
@@ -2727,7 +2774,7 @@ haSession.on('snapshot', ({ entityIds }) => {
       previousSelectedWeatherEntity: state.CONFIG?.selectedWeatherEntity || null,
       nextSelectedWeatherEntity: reconciliation.config?.selectedWeatherEntity || null,
     });
-    if (IS_DESKTOP_PIN_MODE) {
+    if (IS_DESKTOP_PIN_MODE || IS_SETTINGS_MODE) {
       void configStore.update(reconciliation.config, { persist: false });
       log.debug(
         'Skipping entity ID reconciliation config write in desktop pin mode; main window will persist it.'
@@ -2762,7 +2809,7 @@ haSession.on('snapshot', ({ entityIds }) => {
   }
   uiUtils.showLoading(false);
 
-  if (!IS_SPECIAL_PIN_MODE) {
+  if (!IS_SPECIAL_PIN_MODE && !IS_SETTINGS_MODE) {
     alerts.initializeEntityAlerts();
   }
 });
@@ -2770,7 +2817,7 @@ haSession.on('snapshot', ({ entityIds }) => {
 haSession.on('ha-config', ({ timeZoneChanged, unitSystem }) => {
   // Calendar tiles read Home Assistant's offset-less times in its zone.
   if (timeZoneChanged && !IS_SPECIAL_PIN_MODE) ui.renderActiveTab();
-  if (!unitSystem) return;
+  if (!unitSystem || IS_SETTINGS_MODE) return;
   // Desktop pin windows have no websocket of their own, so main relays this to them.
   window.electronAPI.publishHaUnitSystem?.(unitSystem)?.catch((error) => {
     log.warn('Failed to publish the Home Assistant unit system to main process:', error);
@@ -2784,7 +2831,7 @@ haSession.on('ha-config', ({ timeZoneChanged, unitSystem }) => {
 websocket.on('close', (closeInfo = {}) => {
   try {
     alerts.suspendEntityAlerts?.();
-    if (!IS_DESKTOP_PIN_MODE) setTrayEntityConnectionState(false);
+    if (!IS_DESKTOP_PIN_MODE && !IS_SETTINGS_MODE) setTrayEntityConnectionState(false);
     if (
       closeInfo?.intentional ||
       mainConnectionState === 'auth-failed' ||
@@ -2917,6 +2964,39 @@ window.electronAPI.onOmarchyBarEntityAction?.(({ entityId, kind, command, value 
   else ui.executeEntityPrimaryAction(entity, { source: 'omarchy-bar' });
 });
 
+// What the Settings window previews, shown here as it changes; 'reset' puts the saved look back.
+window.electronAPI.onUiPreview?.(({ kind, value } = {}) => {
+  if (IS_SPECIAL_PIN_MODE || IS_SETTINGS_MODE) return;
+  const ui = state.CONFIG?.ui || {};
+  switch (kind) {
+    case 'ui':
+      uiUtils.applyUiPreferences(value || {});
+      break;
+    case 'accent':
+      uiUtils.applyAccentTheme(value);
+      break;
+    case 'accentColor':
+      uiUtils.applyAccentThemeFromColor(value);
+      break;
+    case 'background':
+      uiUtils.applyBackgroundTheme(value);
+      break;
+    case 'backgroundColor':
+      uiUtils.applyBackgroundThemeFromColor(value);
+      break;
+    case 'theme':
+      uiUtils.applyTheme(value);
+      break;
+    case 'reset':
+      uiUtils.applyTheme(ui.theme || 'auto');
+      uiUtils.applyAccentTheme(ui.accent || 'original');
+      uiUtils.applyBackgroundTheme(ui.background || 'original');
+      uiUtils.applyUiPreferences(ui);
+      break;
+    default:
+  }
+});
+
 // Listen for open-settings event from tray menu
 window.electronAPI.onOpenSettings(() => {
   if (IS_SPECIAL_PIN_MODE) return;
@@ -2979,6 +3059,19 @@ window.electronAPI.onConfigUpdated(async (nextConfig) => {
     const previousToken = state.CONFIG?.homeAssistant?.token || '';
     const applied = applyRendererConfig(nextConfig);
     if (applied === false) return;
+    if (IS_SETTINGS_MODE) {
+      await refreshLocaleBootstrap();
+      if (isConfigured(state.CONFIG)) {
+        if (!settingsConnectionStarted) {
+          settingsConnectionStarted = true;
+          connectWebSocket();
+        } else if (previousConnection !== getConnectionIdentity(state.CONFIG)) {
+          closeWebSocket();
+          connectWebSocket();
+        }
+      }
+      return;
+    }
     // A page switch or tile edit echoes back a config the renderer already holds and drew.
     // Only the parts that changed get refreshed, so those echoes cost nothing visible.
     const change =
@@ -3106,7 +3199,7 @@ window.electronAPI.onDesktopPinSnapshotNeeded?.(() => {
 // Main creates a Tray per configured entity but cannot draw the value; it asks the renderer
 // for a full re-render whenever a new tray icon appears.
 window.electronAPI.onTrayEntitiesRefreshNeeded?.(({ reconnect = false, entityId = null } = {}) => {
-  if (IS_DESKTOP_PIN_MODE) return;
+  if (IS_DESKTOP_PIN_MODE || IS_SETTINGS_MODE) return;
   if (reconnect) {
     // A reconnect request is how main reports waking from suspend. Timers do not count the time
     // the machine slept, so the tick armed before it could fire up to a minute late and leave the
@@ -3265,6 +3358,29 @@ function scheduleUpdateThanks() {
   }, UPDATE_THANKS_DELAY_MS);
 }
 
+async function initializeSettingsWindow() {
+  document.body.classList.add('settings-window');
+  const config = await window.electronAPI.getConfig();
+  if (config?.homeAssistant) {
+    delete config.configRecovery;
+    applyRendererConfig(config);
+  }
+  wireUI();
+  replaceEmojiIcons();
+  const modal = document.getElementById('settings-modal');
+  if (modal) {
+    new MutationObserver(() => {
+      if (modal.classList.contains('hidden') || modal.style.display === 'none') window.close();
+    }).observe(modal, { attributes: true, attributeFilter: ['class', 'style'] });
+  }
+  await settings.openSettings(getSettingsUiHooks());
+  uiUtils.showLoading(false);
+  if (isConfigured(state.CONFIG)) {
+    settingsConnectionStarted = true;
+    connectWebSocket();
+  }
+}
+
 async function init() {
   try {
     log.info('Initializing application');
@@ -3274,6 +3390,10 @@ async function init() {
     uiUtils.showLoading(true);
     if (IS_DESKTOP_PIN_MODE) {
       await initializeDesktopPinMode();
+      return;
+    }
+    if (IS_SETTINGS_MODE) {
+      await initializeSettingsWindow();
       return;
     }
     if (IS_ALERT_POPUP_MODE) {
@@ -3427,6 +3547,11 @@ function wireUI() {
       settingsBtn.onclick = openSettingsModal;
     }
 
+    const windowLockBtn = document.getElementById('window-lock-btn');
+    if (windowLockBtn) {
+      windowLockBtn.onclick = toggleWindowLock;
+    }
+
     const closeSettingsBtn = document.getElementById('close-settings');
     if (closeSettingsBtn) closeSettingsBtn.onclick = settings.closeSettings;
 
@@ -3475,11 +3600,11 @@ function wireUI() {
     }
 
     // Opacity slider handler with real-time preview
-    // Scale: 1-100 where 1 = 50% opacity, 100 = 100% opacity
+    // Scale: 1-100 where 0 = 0% opacity, 100 = 100% opacity
     const opacitySlider = document.getElementById('opacity-slider');
     if (opacitySlider && document.getElementById('opacity-value')) {
       opacitySlider.addEventListener('input', () => {
-        // The readout shows the opacity the position stands for (0.5-1.0), as a percentage.
+        // The readout shows the opacity the position stands for (0-1), as a percentage.
         settings.updateOpacityReadout?.();
         // Apply preview without persisting
         if (settings.previewWindowEffects) {
@@ -4120,7 +4245,7 @@ window.addEventListener(
   () => {
     void init()
       .then(async () => {
-        if (IS_SPECIAL_PIN_MODE) return;
+        if (IS_SPECIAL_PIN_MODE || IS_SETTINGS_MODE) return;
         if (typeof window.electronAPI?.signalRendererReady !== 'function') {
           throw new Error('The preload renderer-ready bridge is unavailable');
         }

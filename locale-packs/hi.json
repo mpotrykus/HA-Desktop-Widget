@@ -2,7 +2,7 @@
   "locale": "hi",
   "displayName": "हिन्दी",
   "englishName": "Hindi",
-  "version": "1.2.88",
+  "version": "1.2.89",
   "minAppVersion": "3.4.1",
   "notes": "Hindi language pack for HA Desktop Widget.",
   "messages": {
@@ -2285,6 +2285,23 @@
     "Desktop pin text size": "डेस्कटॉप पिन के टेक्स्ट का आकार",
     "Enlarges the name and reading on every desktop pin. A tile's own settings can change it for its pin.": "हर डेस्कटॉप पिन पर नाम और रीडिंग को बड़ा करता है। किसी टाइल की अपनी सेटिंग्स उसके पिन के लिए इसे बदल सकती हैं।",
     "Show icons on desktop pins": "डेस्कटॉप पिन पर आइकन दिखाएं",
-    "Without its icon, a pin's reading gets its space. A tile's own settings can change it for its pin.": "आइकन के बिना, पिन की रीडिंग को उसकी जगह मिलती है। किसी टाइल की अपनी सेटिंग्स उसके पिन के लिए इसे बदल सकती हैं।"
+    "Without its icon, a pin's reading gets its space. A tile's own settings can change it for its pin.": "आइकन के बिना, पिन की रीडिंग को उसकी जगह मिलती है। किसी टाइल की अपनी सेटिंग्स उसके पिन के लिए इसे बदल सकती हैं।",
+    "Hide toolbar": "टूलबार छिपाएं",
+    "Hides the title bar and its buttons. Move the mouse to the top edge of the widget to bring it back.": "शीर्षक बार और उसके बटन छिपाता है। इसे वापस लाने के लिए माउस को विजेट के ऊपरी किनारे पर ले जाएं।",
+    "Tile columns": "टाइल कॉलम",
+    "Fix the number of Quick Access columns, or let the window width decide.": "क्विक एक्सेस कॉलम की संख्या तय करें, या विंडो की चौड़ाई को तय करने दें।",
+    "Button background opacity": "बटन पृष्ठभूमि की अपारदर्शिता",
+    "How see-through the background behind Quick Access buttons is.": "क्विक एक्सेस बटनों के पीछे की पृष्ठभूमि कितनी पारदर्शी है।",
+    "Lock window position and size": "विंडो की स्थिति और आकार लॉक करें",
+    "Unlock window position and size": "विंडो की स्थिति और आकार अनलॉक करें",
+    "Could not change the window lock": "विंडो लॉक बदला नहीं जा सका",
+    "“On” button background opacity": "चालू बटन की पृष्ठभूमि की अपारदर्शिता",
+    "How see-through the background behind Quick Access buttons that are on is.": "चालू क्विक एक्सेस बटन के पीछे की पृष्ठभूमि कितनी पारदर्शी है।",
+    "Space between buttons": "बटनों के बीच की जगह",
+    "The gap between Quick Access buttons.": "क्विक एक्सेस बटनों के बीच की दूरी।",
+    "Space inside buttons": "बटनों के अंदर की जगह",
+    "The padding between a Quick Access button's edge and its content.": "क्विक एक्सेस बटन के किनारे और उसकी सामग्री के बीच की जगह।",
+    "Space between sections": "अनुभागों के बीच की जगह",
+    "The gap between the weather and time cards, the media player, the Quick Access tabs and the buttons.": "मौसम और समय कार्ड, मीडिया प्लेयर, क्विक एक्सेस टैब और बटनों के बीच की दूरी।"
   }
 }

@@ -379,6 +379,7 @@ const {
   sanitizeDesktopPinSupportInfo,
 } = require('./src/desktop-pin-support.cjs');
 const { snapDesktopPinPosition } = require('./src/desktop-pin-snap.cjs');
+const windowsDesktopLayer = require('./src/windows-desktop-layer.cjs');
 const { DESKTOP_PIN_NUDGE_LIMIT } = require('./src/desktop-pin-resize.cjs');
 const {
   getTrayIconSizeForPlatform,
@@ -1102,13 +1103,15 @@ function refreshLayerShellMonitors() {
     });
 }
 let appliedHideOnBlur = false;
+let settingsWindow = null;
 const windowAutoHide = createWindowAutoHideController({
   getWindow: () => mainWindow,
   isEnabled: () => appliedHideOnBlur && !isLayerShellChildProcess && !isQuitting,
   // Reorganize mode puts the pins in edit mode, and the pin windows are other windows: pressing one
   // blurs the main window, which would hide it and strand every pin in an edit state whose exit
   // controls (the Reorganize button, Escape) are in the window that just went away.
-  isSuppressed: () => popupHotkeyPressed || desktopPinEditMode,
+  isSuppressed: () =>
+    popupHotkeyPressed || desktopPinEditMode || (!!settingsWindow && !settingsWindow.isDestroyed()),
   hideWindow: () => hideMainWindowToTray(),
   getCursorPosition: () => electronScreen.getCursorScreenPoint(),
 });
@@ -1377,8 +1380,9 @@ function shouldUseNativeWindowOpacity(currentConfig = config) {
 }
 
 function applyWindowOpacity(targetWindow, opacity, currentConfig = config) {
-  if (!targetWindow || targetWindow.isDestroyed()) return Math.max(0.5, Math.min(1, opacity || 1));
-  const safeOpacity = Math.max(0.5, Math.min(1, opacity || 1));
+  if (!targetWindow || targetWindow.isDestroyed())
+    return Math.max(0, Math.min(1, Number.isFinite(opacity) ? opacity : 1));
+  const safeOpacity = Math.max(0, Math.min(1, Number.isFinite(opacity) ? opacity : 1));
   targetWindow.setOpacity(shouldUseNativeWindowOpacity(currentConfig) ? safeOpacity : 1);
   return safeOpacity;
 }
@@ -1386,7 +1390,7 @@ function applyWindowOpacity(targetWindow, opacity, currentConfig = config) {
 // Use the same effective opacity for the widget and pins, including slider previews.
 // The return value stays the user's preference so an opaque preset never overwrites it.
 function applyWindowOpacityToAll(opacity, currentConfig = config) {
-  const safeOpacity = Math.max(0.5, Math.min(1, opacity || 1));
+  const safeOpacity = Math.max(0, Math.min(1, Number.isFinite(opacity) ? opacity : 1));
   for (const target of [mainWindow, ...desktopPinWindows.values()]) {
     try {
       applyWindowOpacity(target, safeOpacity, currentConfig);
@@ -1759,7 +1763,7 @@ const ipcRoutes = createIpcRoutes({
   BrowserWindow,
   log,
   roles: {
-    main: () => [{ window: mainWindow }],
+    main: () => [{ window: mainWindow }, { window: settingsWindow }],
     'desktop-pin': () => [...desktopPinWindows].map(([entityId, window]) => ({ window, entityId })),
     'alert-popup': () => alertPopupManager.list().map((popup) => ({ window: popup.window, popup })),
   },
@@ -2296,7 +2300,8 @@ async function unpinEntityFromDesktopInternal(entityId) {
 function applyWindowEffectsToWindow(targetWindow, currentConfig, overrideFrostedGlass) {
   if (!targetWindow || targetWindow.isDestroyed()) return;
   const transparencyOptions = getWindowTransparencyOptions(currentConfig);
-  const enabled = resolveFrostedGlassConfig(currentConfig, overrideFrostedGlass);
+  const enabled =
+    resolveFrostedGlassConfig(currentConfig, overrideFrostedGlass) && currentConfig?.opacity !== 0;
 
   if (
     process.platform === 'win32' &&
@@ -2501,6 +2506,65 @@ function keepOutOfTaskbarWhenShown(targetWindow) {
   });
 }
 
+function openSettingsWindow() {
+  if (settingsWindow && !settingsWindow.isDestroyed()) {
+    if (settingsWindow.isMinimized()) settingsWindow.restore();
+    settingsWindow.show();
+    settingsWindow.focus();
+    return { success: true, existing: true };
+  }
+  const parentBounds =
+    mainWindow && !mainWindow.isDestroyed()
+      ? mainWindow.getBounds()
+      : electronScreen.getPrimaryDisplay().workArea;
+  const display = electronScreen.getDisplayMatching(parentBounds);
+  const width = Math.min(1000, display.workArea.width);
+  const height = Math.min(760, display.workArea.height);
+  settingsWindow = new BrowserWindow({
+    width,
+    height,
+    x: Math.round(display.workArea.x + (display.workArea.width - width) / 2),
+    y: Math.round(display.workArea.y + (display.workArea.height - height) / 2),
+    minWidth: Math.min(640, width),
+    minHeight: Math.min(480, height),
+    title: mainT('Settings'),
+    backgroundColor: OPAQUE_WINDOW_BACKGROUND_COLOR,
+    autoHideMenuBar: true,
+    icon: getAppIconPath(__dirname),
+    show: false,
+    webPreferences: {
+      preload: PRELOAD_SCRIPT_PATH,
+      nodeIntegration: false,
+      contextIsolation: true,
+      webSecurity: true,
+      spellcheck: false,
+    },
+  });
+  const created = settingsWindow;
+  created.setMenuBarVisibility(false);
+  hardenRendererNavigation(created);
+  attachEditHandlers(created, Menu, process.platform, {
+    suspendAutoHide: () => windowAutoHide.suspend(),
+    translate: (key) => mainT(key),
+  });
+  created.on('page-title-updated', (event) => event.preventDefault());
+  created.once('ready-to-show', () => {
+    if (!created.isDestroyed()) {
+      created.show();
+      created.focus();
+    }
+  });
+  created.on('closed', () => {
+    if (settingsWindow === created) settingsWindow = null;
+    if (mainWindow && !mainWindow.isDestroyed()) {
+      mainWindow.webContents.send('ui-preview', { kind: 'reset' });
+    }
+  });
+  created.loadFile('index.html', { query: { mode: 'settings' } });
+  created.webContents.on('did-finish-load', () => pushConfigToRenderer());
+  return { success: true };
+}
+
 function focusMainWindow({ keepElevated = false } = {}) {
   if (!mainWindow || mainWindow.isDestroyed()) {
     createWindow();
@@ -2589,10 +2653,57 @@ function hideMainWindowToTray() {
  * writing the preference then would drop it behind the video mid-popup, so the presenter
  * applies it when the raise ends instead.
  */
+const desktopLayerDetachers = new WeakMap();
+
+function isDesktopLayerEnabled() {
+  return process.platform === 'win32' && config?.desktopLayer === true;
+}
+
+function applyDesktopLayer(targetWindow) {
+  if (process.platform !== 'win32' || !targetWindow || targetWindow.isDestroyed()) return;
+  const detach = desktopLayerDetachers.get(targetWindow);
+  if (isDesktopLayerEnabled()) {
+    if (!detach) desktopLayerDetachers.set(targetWindow, windowsDesktopLayer.attach(targetWindow));
+  } else if (detach) {
+    detach();
+    desktopLayerDetachers.delete(targetWindow);
+  }
+}
+
+function applyDesktopLayerToAll() {
+  applyDesktopLayer(mainWindow);
+  desktopPinWindows.forEach((pinWindow) => applyDesktopLayer(pinWindow));
+  if (mainWindow && !mainWindow.isDestroyed() && !isDesktopLayerEnabled()) {
+    applyAlwaysOnTopPreference();
+  }
+}
+
+function getDesktopLayerTrayItems() {
+  if (process.platform !== 'win32' || !windowsDesktopLayer.isSupported()) return [];
+  return [
+    {
+      label: mainT('Desktop Layer'),
+      type: 'checkbox',
+      checked: isDesktopLayerEnabled(),
+      click: async (menuItem) => {
+        const previous = config.desktopLayer === true;
+        config.desktopLayer = menuItem.checked;
+        applyDesktopLayerToAll();
+        const persistence = await configStore.apply(null, { origin: 'local' });
+        if (!persistence.success) {
+          config.desktopLayer = previous;
+          applyDesktopLayerToAll();
+        }
+        refreshTrayMenu();
+      },
+    },
+  ];
+}
+
 function applyAlwaysOnTopPreference() {
   if (!mainWindow || mainWindow.isDestroyed()) return false;
   if (popupWindowPresenter.isElevated()) return false;
-  mainWindow.setAlwaysOnTop(!!config.alwaysOnTop);
+  mainWindow.setAlwaysOnTop(!!config.alwaysOnTop && !isDesktopLayerEnabled());
   popupWindowPresenter.syncWorkspaceVisibility(mainWindow);
   return true;
 }
@@ -3078,6 +3189,7 @@ function createDesktopPinWindow(entityId, options = {}) {
   pinWindow.setMenuBarVisibility(false);
   pinWindow.__desktopPinEntityId = normalizedEntityId;
   desktopPinWindows.set(normalizedEntityId, pinWindow);
+  applyDesktopLayer(pinWindow);
   if (isLayerShellChildProcess) {
     placeLayerWindow(pinWindow);
     pinWindow.webContents.on('did-finish-load', () => placeLayerWindow(pinWindow));
@@ -3416,10 +3528,14 @@ async function applyRuntimeConfigSideEffects(previousConfig, nextConfig, source 
 
 function pushConfigToRenderer(extra = {}) {
   if (!mainWindow || mainWindow.isDestroyed()) return;
-  mainWindow.webContents.send('config-updated', {
+  const payload = {
     ...sanitizeConfigForRenderer(config),
     ...(isPlainObject(extra) ? extra : {}),
-  });
+  };
+  mainWindow.webContents.send('config-updated', payload);
+  if (settingsWindow && !settingsWindow.isDestroyed()) {
+    settingsWindow.webContents.send('config-updated', payload);
+  }
 }
 
 function getDesktopCompanionState() {
@@ -3638,6 +3754,7 @@ function loadConfig(options = {}) {
     windowPosition: { x: 100, y: 100 },
     windowDisplay: null,
     windowSize: { ...DEFAULT_WINDOW_SIZE },
+    desktopLayer: process.platform === 'win32',
     // Every setting the settings field registry gives a default to: the look, the layout, alerts
     // and hotkeys.
     ...settingsFields.defaultSettings(),
@@ -4991,14 +5108,14 @@ function createWindow() {
     // lets a user write a window rule that matches only this widget (see
     // docs/linux-wayland-notes.md for the KWin rule that keeps its position on Wayland).
     title: MAIN_WINDOW_TITLE,
-    alwaysOnTop: config.alwaysOnTop,
+    alwaysOnTop: config.alwaysOnTop && !isDesktopLayerEnabled(),
     skipTaskbar: true,
-    resizable: true,
+    resizable: !config.windowLocked,
     // The header acts as a title bar, so a double-click there or a drag to a screen edge would
     // otherwise maximize the widget into a screen-sized slab and save that size as the user's.
     maximizable: false,
     fullscreenable: false,
-    movable: true,
+    movable: !config.windowLocked,
     icon: iconPath,
     // Held back until the page has painted the saved theme; see src/main-window-reveal.cjs. A
     // desktop-layer surface is mapped by its helper and raised by its own startup path, so it
@@ -5017,6 +5134,7 @@ function createWindow() {
 
   mainWindow = new BrowserWindow(windowOptions);
   keepOutOfTaskbarWhenShown(mainWindow);
+  applyDesktopLayer(mainWindow);
   popupWindowPresenter.syncWorkspaceVisibility(mainWindow);
   // A launch that was asked to stay hidden never shows; every other launch shows at ready-to-go.
   if (!isLayerShellChildProcess && initialLaunchAction !== 'hide') mainWindowReveal.hold();
@@ -5547,6 +5665,7 @@ function buildTrayContextMenu() {
       label: mainT('Show/Hide'),
       click: () => toggleMainWindowFromTrayEntity(),
     },
+    ...getDesktopLayerTrayItems(),
     {
       label: mainT('Always on Top'),
       type: 'checkbox',
@@ -5711,9 +5830,7 @@ function buildTrayContextMenu() {
       label: mainT('Open Settings'),
       click: () => {
         showMainWindowFromTray();
-        if (mainWindow && !mainWindow.isDestroyed()) {
-          mainWindow.webContents.send('open-settings');
-        }
+        openSettingsWindow();
       },
     },
     {
@@ -7055,7 +7172,7 @@ ipcRoutes.handle('request-desktop-pin-action', (sender, entityId, action, payloa
 
   if (normalizedAction === 'open-settings') {
     focusMainWindow();
-    mainWindow?.webContents?.send('open-settings');
+    openSettingsWindow();
     return { success: true, forwarded: true };
   }
 
@@ -7250,17 +7367,19 @@ ipcRoutes.handle('show-entity-tile-menu', (sender, entityId, supportInfo = null)
 
 ipcRoutes.handle('set-opacity', async (_sender, opacity) => {
   const previousOpacity = config.opacity;
-  // Ensure opacity is within safe range (50% to 100%)
+  // Ensure opacity is within safe range (0% to 100%)
   const requestedOpacity = Number(opacity);
   let safeOpacity = Number.isFinite(requestedOpacity)
-    ? Math.max(0.5, Math.min(1, requestedOpacity))
-    : Math.max(0.5, Math.min(1, Number(previousOpacity) || 1));
+    ? Math.max(0, Math.min(1, requestedOpacity))
+    : Math.max(0, Math.min(1, Number.isFinite(previousOpacity) ? previousOpacity : 1));
   try {
     safeOpacity = applyWindowOpacityToAll(safeOpacity, config);
   } catch (error) {
     log.warn('Failed to set main window opacity:', error.message);
   }
   config.opacity = safeOpacity;
+  if ((previousOpacity === 0) !== (safeOpacity === 0))
+    applyFrostedGlass(previewFrostedGlassOverride);
   const persistence = await configStore.apply(null, { origin: 'local' });
   if (!persistence.success) {
     config.opacity = previousOpacity;
@@ -7349,6 +7468,34 @@ ipcRoutes.handle('set-always-on-top', async (_sender, value) => {
   }
   refreshTrayMenu();
   return { success: true, applied };
+});
+
+function applyWindowLockPreference() {
+  if (!mainWindow || mainWindow.isDestroyed()) return;
+  const locked = !!config.windowLocked;
+  mainWindow.setMovable(!locked);
+  mainWindow.setResizable(!locked);
+}
+
+ipcRoutes.handle('set-window-locked', async (_sender, value) => {
+  const previousFlag = !!config.windowLocked;
+  config.windowLocked = !!value;
+  try {
+    applyWindowLockPreference();
+  } catch (error) {
+    log.warn('Failed to apply window lock:', error.message);
+  }
+  const persistence = await configStore.apply(null, { origin: 'local' });
+  if (!persistence.success) {
+    config.windowLocked = previousFlag;
+    try {
+      applyWindowLockPreference();
+    } catch (error) {
+      log.warn('Failed to restore window lock:', error.message);
+    }
+    return { success: false, error: persistence.error };
+  }
+  return { success: true, locked: config.windowLocked };
 });
 
 async function updateLayerDrag(drag) {
@@ -7721,6 +7868,14 @@ ipcRoutes.handle('show-window', () => {
 
 ipcRoutes.handle('focus-window', () => {
   return focusMainWindow();
+});
+
+ipcRoutes.handle('open-settings-window', () => openSettingsWindow());
+
+ipcRoutes.handle('preview-ui-to-widget', (sender, preview) => {
+  if (sender.window !== settingsWindow || !mainWindow || mainWindow.isDestroyed()) return;
+  if (!isPlainObject(preview) || typeof preview.kind !== 'string') return;
+  mainWindow.webContents.send('ui-preview', { kind: preview.kind, value: preview.value });
 });
 
 ipcRoutes.handle('focus-desktop-pin', (_sender, entityId) => {

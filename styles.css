@@ -3935,6 +3935,24 @@ body.theme-light .notification-bell-count {
   transform: rotate(60deg);
 }
 
+#window-lock-btn .icon-unlocked,
+#window-lock-btn[aria-pressed='true'] .icon-locked {
+  display: block;
+}
+
+#window-lock-btn .icon-locked,
+#window-lock-btn[aria-pressed='true'] .icon-unlocked {
+  display: none;
+}
+
+#window-lock-btn[aria-pressed='true'] {
+  color: var(--accent-text);
+}
+
+body.window-locked .widget-header {
+  -webkit-app-region: no-drag;
+}
+
 /* The wizard leaves the header usable (move, minimize, hide), but Settings would open underneath
    it, out of sight. "Full Settings" in the wizard is the way there. */
 body.first-run-active #settings-btn {
@@ -4041,7 +4059,7 @@ body.first-run-active .widget-content > * {
   border-radius: var(--radius-tile);
   padding: 10px;
   display: grid;
-  grid-template-columns: 52px 1fr;
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--space-4);
   align-items: center;
   transition:
@@ -4059,17 +4077,10 @@ body.first-run-active .widget-content > * {
 }
 
 .media-tile-artwork {
-  width: 52px;
-  height: 52px;
-  border-radius: var(--radius-md);
+  position: absolute;
+  inset: 0;
   overflow: hidden;
-  background: var(--tile-bg);
-  border: 1px solid var(--tile-border);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  flex-shrink: 0;
-  position: relative;
+  z-index: 0;
 }
 
 .media-tile-artwork img {
@@ -4080,7 +4091,27 @@ body.first-run-active .widget-content > * {
 }
 
 .media-tile:hover .media-tile-artwork img {
-  transform: scale(1.08);
+  transform: scale(1.04);
+}
+
+.media-tile-artwork:has(img)::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, rgba(0, 0, 0, 0.72), rgba(0, 0, 0, 0.45));
+  pointer-events: none;
+}
+
+.media-tile:has(.media-tile-artwork img) {
+  --text-primary: #fff;
+  --text-dim: rgba(255, 255, 255, 0.78);
+  --text-secondary: rgba(255, 255, 255, 0.78);
+  color: #fff;
+}
+
+.media-tile-content {
+  position: relative;
+  z-index: 1;
 }
 
 /* The artwork and the title open the player's controls dialog. */
@@ -4096,10 +4127,7 @@ body.first-run-active .widget-content > * {
 }
 
 .media-tile-artwork-placeholder {
-  display: flex;
-  font-size: var(--font-size-icon);
-  color: var(--text-secondary);
-  opacity: 0.7;
+  display: none;
 }
 
 .media-tile-content {
@@ -4798,8 +4826,24 @@ body.first-run-active .widget-content > * {
   align-items: stretch;
 }
 
+body[data-grid-columns='1'] .controls-grid {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+body[data-grid-columns='2'] .controls-grid {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+body[data-grid-columns='3'] .controls-grid {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+body[data-grid-columns='4'] .controls-grid {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
 .control-item {
-  background: var(--tile-bg);
+  background: color-mix(in srgb, var(--tile-bg) calc(var(--tile-opacity, 1) * 100%), transparent);
   border: 1px solid var(--tile-border);
   border-radius: var(--radius-tile);
   padding: var(--space-3);
@@ -4838,7 +4882,11 @@ body.first-run-active .widget-content > * {
 /* A tile that does nothing (data-readonly: a person, a sun, a binary sensor) takes no hover and no
    press: :where() leaves the weight of these rules as it was. */
 .control-item:where(:not([data-readonly='true'])):hover {
-  background: var(--tile-bg-hover);
+  background: color-mix(
+    in srgb,
+    var(--tile-bg-hover) calc(var(--tile-opacity, 1) * 100%),
+    transparent
+  );
   border-color: var(--tile-border-hover);
 }
 
@@ -7013,8 +7061,9 @@ body.theme-light:not(.high-contrast)
 body.active-tile-glow #quick-controls .control-item[data-active='true']:not([data-attention]) {
   background-color: color-mix(
     in srgb,
-    rgb(var(--accent-rgb)) var(--dash-tile-wash),
-    var(--tile-bg)
+    color-mix(in srgb, rgb(var(--accent-rgb)) var(--dash-tile-wash), var(--tile-bg))
+      calc(var(--tile-active-opacity, 1) * 100%),
+    transparent
   );
   border-color: rgba(var(--accent-rgb), 0.42);
 }
@@ -7024,8 +7073,9 @@ body.active-tile-glow
   .control-item[data-active='true']:not([data-attention]):hover {
   background-color: color-mix(
     in srgb,
-    rgb(var(--accent-rgb)) var(--dash-tile-wash-hover),
-    var(--tile-bg-hover)
+    color-mix(in srgb, rgb(var(--accent-rgb)) var(--dash-tile-wash-hover), var(--tile-bg-hover))
+      calc(var(--tile-active-opacity, 1) * 100%),
+    transparent
   );
   border-color: rgba(var(--accent-rgb), 0.55);
 }
@@ -7273,10 +7323,9 @@ body.density-compact #quick-controls .control-icon {
   min-height: var(--font-size-xl);
 }
 
-/* The narrow compact icon box would squash album art; keep it square. */
 body.density-compact #quick-controls .media-player-entity .control-icon.has-artwork {
-  width: 40px;
-  height: 40px;
+  width: auto;
+  min-height: 0;
 }
 
 body.density-compact #quick-controls .control-name {
@@ -11568,13 +11617,7 @@ body {
   }
 
   .media-tile {
-    grid-template-columns: 48px minmax(0, 1fr);
     margin-bottom: 6px;
-  }
-
-  .media-tile-artwork {
-    width: 48px;
-    height: 48px;
   }
 
   .media-tile-content {
@@ -11608,18 +11651,8 @@ body {
   }
 
   .media-tile {
-    grid-template-columns: 40px minmax(0, 1fr);
     gap: var(--space-3);
     align-items: start;
-  }
-
-  .media-tile-artwork {
-    width: 40px;
-    height: 40px;
-  }
-
-  .media-tile-artwork-placeholder {
-    font-size: var(--font-size-xl);
   }
 
   .media-tile-content {
@@ -11717,16 +11750,10 @@ body {
   }
 
   .media-tile {
-    grid-template-columns: 44px minmax(0, 1fr);
     gap: var(--space-3);
     min-height: 52px;
     padding: var(--space-3);
     margin-bottom: 6px;
-  }
-
-  .media-tile-artwork {
-    width: 44px;
-    height: 44px;
   }
 
   .media-tile-btn {
@@ -11894,12 +11921,28 @@ body.theme-light .timer-entity[data-state='paused'] .control-icon {
 }
 
 /* Album art in media player tiles */
+.media-player-entity {
+  position: relative;
+}
+
 .media-player-entity .control-icon.has-artwork {
-  width: 56px;
-  height: 56px;
-  border-radius: var(--radius-md);
+  position: absolute;
+  inset: 0;
+  width: auto;
+  height: auto;
+  min-height: 0;
+  border-radius: inherit;
   overflow: hidden;
   font-size: inherit;
+  z-index: 0;
+  pointer-events: none;
+}
+
+.media-player-entity .control-icon.has-artwork::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, rgba(0, 0, 0, 0.45), rgba(0, 0, 0, 0.75));
 }
 
 .media-player-entity .control-icon.has-artwork img.media-player-artwork {
@@ -11909,7 +11952,17 @@ body.theme-light .timer-entity[data-state='paused'] .control-icon {
   display: block;
 }
 
+.media-player-entity:has(.control-icon.has-artwork) {
+  --text-primary: #fff;
+  --text-color: #fff;
+  --text-dim: rgba(255, 255, 255, 0.78);
+  --text-secondary: rgba(255, 255, 255, 0.78);
+  color: #fff;
+}
+
 .media-player-entity .control-info {
+  position: relative;
+  z-index: 1;
   display: flex;
   flex-direction: column;
   gap: var(--space-2);
@@ -18942,4 +18995,80 @@ body:is(.high-contrast, .opaque-panels) #settings-modal .seasonal-option.is-disa
     .persistent-notification-time
   ) {
   line-height: 1.4 !important;
+}
+
+/* Fully transparent background */
+body.transparent-background:not(.desktop-pin-mode):not(.high-contrast):not(.opaque-panels),
+body.transparent-background:not(.desktop-pin-mode):not(.high-contrast):not(.opaque-panels)
+  :is(.widget-header, .widget-content) {
+  background: transparent !important;
+  background-image: none !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  box-shadow: none !important;
+}
+
+body.transparent-background:not(.desktop-pin-mode) .widget-header {
+  border-bottom-color: transparent;
+}
+
+/* Hidden toolbar: the header leaves the layout and slides in over the content on hover */
+body.hide-toolbar:not(.desktop-pin-mode) .widget-header {
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline: 0;
+  z-index: 60;
+  height: 10px;
+  padding-block: 0;
+  overflow: hidden;
+  opacity: 0;
+  -webkit-app-region: no-drag;
+  transition: opacity var(--transition-fast);
+}
+
+body.hide-toolbar:not(.desktop-pin-mode) .widget-header:is(:hover, :has(:focus-visible)) {
+  height: auto;
+  padding-block: 8px;
+  overflow: visible;
+  opacity: 1;
+  -webkit-app-region: drag;
+}
+
+body[data-tile-gap='custom'] .controls-grid {
+  gap: var(--tile-gap);
+}
+
+body[data-tile-padding='custom'] #quick-controls .control-item:not(.camera-preview-tile) {
+  padding: var(--tile-padding);
+}
+
+/* Settings in a window of its own: the panel is the whole page. */
+body.settings-window {
+  background: #12161e;
+}
+
+body.settings-window.theme-light {
+  background: #f4f6fa;
+}
+
+body.settings-window
+  :is(.widget-header, .widget-content, #weather-effects-canvas, #seasonal-effects-canvas) {
+  display: none !important;
+}
+
+body.settings-window #settings-modal {
+  animation: none;
+}
+
+body[data-window-padding-horizontal='custom']:not(.desktop-pin-mode) .widget-content {
+  padding-inline-start: var(--window-padding-x);
+  padding-inline-end: max(0px, calc(var(--window-padding-x) - var(--content-gutter)));
+}
+
+body[data-window-padding-vertical='custom']:not(.desktop-pin-mode) .widget-content {
+  padding-block: var(--window-padding-y);
+}
+
+body[data-section-gap='custom'] :is(.status-grid, .media-tile, .section-header) {
+  margin-bottom: var(--section-gap);
 }

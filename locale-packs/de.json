@@ -2,7 +2,7 @@
   "locale": "de",
   "displayName": "Deutsch",
   "englishName": "German",
-  "version": "1.2.87",
+  "version": "1.2.88",
   "minAppVersion": "3.4.1",
   "notes": "German language pack for HA Desktop Widget.",
   "messages": {
@@ -2285,6 +2285,23 @@
     "Desktop pin text size": "Textgröße der Desktop-Pins",
     "Enlarges the name and reading on every desktop pin. A tile's own settings can change it for its pin.": "Vergrößert Namen und Messwert in jedem Desktop-Pin. Die Einstellungen einer Kachel können das für ihren Pin ändern.",
     "Show icons on desktop pins": "Symbole in Desktop-Pins anzeigen",
-    "Without its icon, a pin's reading gets its space. A tile's own settings can change it for its pin.": "Ohne Symbol bekommt der Messwert eines Pins dessen Platz. Die Einstellungen einer Kachel können das für ihren Pin ändern."
+    "Without its icon, a pin's reading gets its space. A tile's own settings can change it for its pin.": "Ohne Symbol bekommt der Messwert eines Pins dessen Platz. Die Einstellungen einer Kachel können das für ihren Pin ändern.",
+    "Hide toolbar": "Symbolleiste ausblenden",
+    "Hides the title bar and its buttons. Move the mouse to the top edge of the widget to bring it back.": "Blendet die Titelleiste und ihre Schaltflächen aus. Bewege die Maus an den oberen Rand des Widgets, um sie wieder einzublenden.",
+    "Tile columns": "Kachelspalten",
+    "Fix the number of Quick Access columns, or let the window width decide.": "Lege die Anzahl der Schnellzugriff-Spalten fest oder lass die Fensterbreite entscheiden.",
+    "Button background opacity": "Deckkraft des Schaltflächenhintergrunds",
+    "How see-through the background behind Quick Access buttons is.": "Wie durchsichtig der Hintergrund hinter den Schnellzugriff-Schaltflächen ist.",
+    "Lock window position and size": "Fensterposition und -größe sperren",
+    "Unlock window position and size": "Fensterposition und -größe entsperren",
+    "Could not change the window lock": "Die Fenstersperre konnte nicht geändert werden",
+    "“On” button background opacity": "Deckkraft des Hintergrunds eingeschalteter Schaltflächen",
+    "How see-through the background behind Quick Access buttons that are on is.": "Wie durchsichtig der Hintergrund hinter eingeschalteten Schnellzugriff-Schaltflächen ist.",
+    "Space between buttons": "Abstand zwischen Schaltflächen",
+    "The gap between Quick Access buttons.": "Der Abstand zwischen den Schnellzugriff-Schaltflächen.",
+    "Space inside buttons": "Abstand innerhalb von Schaltflächen",
+    "The padding between a Quick Access button's edge and its content.": "Der Abstand zwischen dem Rand einer Schnellzugriff-Schaltfläche und ihrem Inhalt.",
+    "Space between sections": "Abstand zwischen Bereichen",
+    "The gap between the weather and time cards, the media player, the Quick Access tabs and the buttons.": "Der Abstand zwischen den Wetter- und Zeitkarten, dem Mediaplayer, den Schnellzugriff-Tabs und den Schaltflächen."
   }
 }

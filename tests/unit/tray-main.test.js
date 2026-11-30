@@ -215,6 +215,7 @@ it('publishes demo readiness using the supported connection state without enabli
   const publishHaConnectionState = jest.fn().mockResolvedValue({ success: true });
   const runtime = {
     IS_DESKTOP_PIN_MODE: false,
+    IS_SETTINGS_MODE: false,
     window: { electronAPI: { publishHaConnectionState } },
     setTrayEntityConnectionState: jest.fn(),
     log: { warn: jest.fn() },

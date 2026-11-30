@@ -377,6 +377,7 @@ describe('optional hide on focus loss', () => {
       createWindowAutoHideController: jest.fn(),
       popupHotkeyPressed: false,
       desktopPinEditMode: false,
+      settingsWindow: null,
     };
     vm.runInNewContext(source.slice(start, end), context);
     const { isSuppressed } = context.createWindowAutoHideController.mock.calls[0][0];

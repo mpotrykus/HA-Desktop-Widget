@@ -2,7 +2,7 @@
   "locale": "fr",
   "displayName": "Français",
   "englishName": "French",
-  "version": "1.2.87",
+  "version": "1.2.88",
   "minAppVersion": "3.4.1",
   "notes": "French language pack for HA Desktop Widget.",
   "messages": {
@@ -2285,6 +2285,23 @@
     "Desktop pin text size": "Taille du texte des éléments épinglés au bureau",
     "Enlarges the name and reading on every desktop pin. A tile's own settings can change it for its pin.": "Agrandit le nom et la valeur sur chaque élément épinglé au bureau. Les réglages d'une vignette peuvent le changer pour son élément épinglé.",
     "Show icons on desktop pins": "Afficher les icônes sur les éléments épinglés au bureau",
-    "Without its icon, a pin's reading gets its space. A tile's own settings can change it for its pin.": "Sans son icône, la valeur d'un élément épinglé prend sa place. Les réglages d'une vignette peuvent le changer pour son élément épinglé."
+    "Without its icon, a pin's reading gets its space. A tile's own settings can change it for its pin.": "Sans son icône, la valeur d'un élément épinglé prend sa place. Les réglages d'une vignette peuvent le changer pour son élément épinglé.",
+    "Hide toolbar": "Masquer la barre d'outils",
+    "Hides the title bar and its buttons. Move the mouse to the top edge of the widget to bring it back.": "Masque la barre de titre et ses boutons. Déplacez la souris vers le bord supérieur du widget pour la faire réapparaître.",
+    "Tile columns": "Colonnes de tuiles",
+    "Fix the number of Quick Access columns, or let the window width decide.": "Fixez le nombre de colonnes de l'accès rapide, ou laissez la largeur de la fenêtre décider.",
+    "Button background opacity": "Opacité de l'arrière-plan des boutons",
+    "How see-through the background behind Quick Access buttons is.": "Le degré de transparence de l'arrière-plan des boutons d'accès rapide.",
+    "Lock window position and size": "Verrouiller la position et la taille de la fenêtre",
+    "Unlock window position and size": "Déverrouiller la position et la taille de la fenêtre",
+    "Could not change the window lock": "Impossible de modifier le verrouillage de la fenêtre",
+    "“On” button background opacity": "Opacité de l'arrière-plan des boutons activés",
+    "How see-through the background behind Quick Access buttons that are on is.": "Degré de transparence de l'arrière-plan derrière les boutons d'Accès rapide qui sont activés.",
+    "Space between buttons": "Espace entre les boutons",
+    "The gap between Quick Access buttons.": "L'espace entre les boutons d'Accès rapide.",
+    "Space inside buttons": "Espace à l'intérieur des boutons",
+    "The padding between a Quick Access button's edge and its content.": "La marge entre le bord d'un bouton d'Accès rapide et son contenu.",
+    "Space between sections": "Espace entre les sections",
+    "The gap between the weather and time cards, the media player, the Quick Access tabs and the buttons.": "L'espace entre les cartes météo et heure, le lecteur multimédia, les onglets d'Accès rapide et les boutons."
   }
 }

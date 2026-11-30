@@ -106,6 +106,7 @@ const BACKGROUND_BASES = {
 };
 
 function mapWindowOpacityToBackgroundAlpha(opacity) {
+  if (opacity < 0.5) return (Math.max(0, opacity) / 0.5) * MIN_BACKGROUND_OPACITY;
   const normalized = (opacity - 0.5) / 0.5;
   const curvedOpacity = Math.pow(Math.max(0, Math.min(1, normalized)), BACKGROUND_OPACITY_CURVE);
   return MIN_BACKGROUND_OPACITY + curvedOpacity * (1 - MIN_BACKGROUND_OPACITY);
@@ -317,7 +318,18 @@ function applyAccentColor(color, accentId = 'custom-preview') {
  * Sets a set of CSS variables (accent color, RGB components, hover/primary variants, accent background, focus/border and glow styles) derived from the resolved theme and the current light/dark mode. If the accent key cannot be resolved or required DOM elements are unavailable, the function performs no action.
  * @param {string} accentKey - Accent theme identifier or alias to apply.
  */
+// The Settings window is not the widget: what it previews is sent on, so the widget shows it live.
+function relayPreviewToWidget(kind, value) {
+  try {
+    if (!document.body?.classList.contains('settings-window')) return;
+    window.electronAPI?.previewUiToWidget?.({ kind, value })?.catch?.(() => {});
+  } catch {
+    // A preview that cannot be forwarded only stays out of the widget until Save.
+  }
+}
+
 function applyAccentTheme(accentKey) {
+  relayPreviewToWidget('accent', accentKey);
   try {
     lastAccentKey = accentKey ?? '';
     if (seasonalColors && !seasonalColorsSuspended) {
@@ -339,6 +351,7 @@ function applyAccentTheme(accentKey) {
  * @returns {boolean} True when preview was applied.
  */
 function applyAccentThemeFromColor(hex) {
+  relayPreviewToWidget('accentColor', hex);
   try {
     lastAccentKey = null;
     lastAccentColor = hex;
@@ -438,6 +451,7 @@ function getBackgroundWindowColor(color = null) {
  * @param {string} backgroundKey - Theme identifier or alias to apply; if omitted or unresolvable, no changes are made.
  */
 function applyBackgroundTheme(backgroundKey) {
+  relayPreviewToWidget('background', backgroundKey);
   try {
     lastBackgroundKey = backgroundKey ?? '';
     if (seasonalColors && !seasonalColorsSuspended) {
@@ -459,6 +473,7 @@ function applyBackgroundTheme(backgroundKey) {
  * @returns {boolean} True when preview was applied.
  */
 function applyBackgroundThemeFromColor(hex) {
+  relayPreviewToWidget('backgroundColor', hex);
   try {
     lastBackgroundKey = null;
     lastBackgroundColor = hex;
@@ -552,6 +567,7 @@ function syncThemeClass() {
 }
 
 function applyTheme(mode = 'auto') {
+  relayPreviewToWidget('theme', mode);
   try {
     if (mode === 'dark') {
       chosenThemeIsLight = false;
@@ -586,6 +602,7 @@ const DESKTOP_PIN_NAME_ALIGNMENTS = ['left', 'center', 'right'];
  *   'right'. Unset, they start where the language's text starts.
  */
 function applyUiPreferences(ui = {}) {
+  relayPreviewToWidget('ui', ui);
   try {
     const body = document.body;
     const scale = [1, 1.15, 1.3, 1.5].includes(Number(ui.scale)) ? Number(ui.scale) : 1;
@@ -604,9 +621,44 @@ function applyUiPreferences(ui = {}) {
       else if (lastBackgroundColor !== null) applyBackgroundThemeFromColor(lastBackgroundColor);
     }
     body.classList.toggle('opaque-panels', !!ui.opaquePanels);
+    body.classList.toggle('hide-toolbar', !!ui.hideToolbar);
     body.classList.toggle('density-compact', (ui.density || 'comfortable') === 'compact');
     // Opt-out rather than opt-in: the glow is how a tile shows it is on.
     body.classList.toggle('active-tile-glow', ui.activeTileGlow !== false);
+    if (['1', '2', '3', '4'].includes(String(ui.gridColumns))) {
+      body.dataset.gridColumns = String(ui.gridColumns);
+    } else {
+      delete body.dataset.gridColumns;
+    }
+    const setTileVar = (name, value, unit, fallbackAttr) => {
+      const number = Number(value);
+      if (value !== undefined && value !== null && value !== '' && Number.isFinite(number)) {
+        body.style.setProperty(
+          name,
+          unit === '%' ? String(Math.max(0, number) / 100) : `${Math.max(0, number)}px`
+        );
+        if (fallbackAttr) body.dataset[fallbackAttr] = 'custom';
+      } else {
+        body.style.removeProperty(name);
+        if (fallbackAttr) delete body.dataset[fallbackAttr];
+      }
+    };
+    setTileVar('--tile-opacity', Number(ui.tileOpacity) < 100 ? ui.tileOpacity : undefined, '%');
+    setTileVar(
+      '--tile-active-opacity',
+      Number(ui.tileActiveOpacity) < 100 ? ui.tileActiveOpacity : undefined,
+      '%'
+    );
+    setTileVar('--tile-gap', ui.tileGap, 'px', 'tileGap');
+    setTileVar('--tile-padding', ui.tilePadding, 'px', 'tilePadding');
+    setTileVar('--section-gap', ui.sectionGap, 'px', 'sectionGap');
+    setTileVar(
+      '--window-padding-x',
+      ui.windowPaddingHorizontal,
+      'px',
+      'windowPaddingHorizontal'
+    );
+    setTileVar('--window-padding-y', ui.windowPaddingVertical, 'px', 'windowPaddingVertical');
     if (DESKTOP_PIN_NAME_ALIGNMENTS.includes(ui.desktopPinNameAlign)) {
       body.dataset.pinNameAlign = ui.desktopPinNameAlign;
     } else {
@@ -635,19 +687,23 @@ function applyWindowEffects(config = {}) {
   try {
     const body = document.body;
     const platform = getPlatform();
+    const requestedOpacity = Number.isFinite(config.opacity)
+      ? Math.max(0, Math.min(1, config.opacity))
+      : 1;
     const glassMode = windowGlass.resolveGlassMode({
       platform,
-      frostedGlass: !!config.frostedGlass,
+      frostedGlass: !!config.frostedGlass && requestedOpacity > 0,
       nativeGlassSupported: config.desktopCapabilities?.nativeGlassSupported,
     });
     const enabled = glassMode !== 'off';
     // Disable CSS backdrop filters for low-cost/no-glass rendering while keeping
     // opacity on CSS background surfaces (Linux default, Windows without frosted glass).
     const linuxPerformanceMode = platform === 'linux' || (platform === 'win32' && !enabled);
-    const opacity = Math.max(0.5, Math.min(1, Number(config.opacity) || 1));
+    const opacity = requestedOpacity;
     const backgroundAlpha = mapWindowOpacityToBackgroundAlpha(opacity);
 
     body.classList.toggle('linux-performance-mode', linuxPerformanceMode);
+    body.classList.toggle('transparent-background', opacity === 0);
     // linux-performance-mode is also what Windows draws without acrylic, so a rule meant for Linux
     // alone cannot key on it. An attribute rather than a class keeps the body's class list, which
     // the glass tests pin per platform, as it was.

@@ -50,8 +50,9 @@ const withLegacyKeys = (record, legacy) => ({ ...record, [LEGACY_KEYS]: legacy }
 // failing, so a name saved before its field was limited still exports and imports. Ids and map
 // keys are never typed, so a long one is refused.
 const MAX_TEXT_LENGTH = 256;
-const MIN_OPACITY = 0.5;
+const MIN_OPACITY = 0;
 const MAX_OPACITY = 1;
+const MAX_TILE_SPACING = 32;
 // A tile spans one to four grid columns.
 const isTileSpan = (value) => Number.isInteger(value) && value >= 1 && value <= 4;
 // Alert delays are whole seconds up to a day, as the alert editor enforces.
@@ -72,6 +73,16 @@ const LEAVES = {
     json: 'number',
     valid: (value) => value >= MIN_OPACITY && value <= MAX_OPACITY,
     repair: (value) => Math.min(MAX_OPACITY, Math.max(MIN_OPACITY, value)),
+  },
+  percent: {
+    json: 'number',
+    valid: (value) => value >= 0 && value <= 100,
+    repair: (value) => Math.min(100, Math.max(0, value)),
+  },
+  pixels: {
+    json: 'number',
+    valid: (value) => value >= 0 && value <= MAX_TILE_SPACING,
+    repair: (value) => Math.min(MAX_TILE_SPACING, Math.max(0, value)),
   },
   object: { json: 'object' },
   any: { json: null },
@@ -205,6 +216,7 @@ const FIELDS = [
   // Visual personalization
   { key: 'alwaysOnTop', shape: 'boolean', sync: 'visualPersonalization', default: true },
   { key: 'hideOnBlur', shape: 'boolean', sync: 'visualPersonalization', default: false },
+  { key: 'windowLocked', shape: 'boolean', default: false },
   {
     key: 'opacity',
     shape: 'opacity',
@@ -278,6 +290,67 @@ const FIELDS = [
     control: 'density-select',
     preview: true,
   },
+  {
+    key: 'ui.gridColumns',
+    shape: oneOf('auto', '1', '2', '3', '4'),
+    default: 'auto',
+    control: 'grid-columns-select',
+    preview: true,
+  },
+  {
+    key: 'ui.tileOpacity',
+    shape: 'percent',
+    default: 100,
+    control: 'tile-opacity-slider',
+    preview: true,
+  },
+  {
+    key: 'ui.tileActiveOpacity',
+    shape: 'percent',
+    default: 100,
+    control: 'tile-active-opacity-slider',
+    preview: true,
+  },
+  {
+    key: 'ui.tileGap',
+    shape: 'pixels',
+    default: 8,
+    seeded: false,
+    control: 'tile-gap-slider',
+    preview: true,
+  },
+  {
+    key: 'ui.sectionGap',
+    shape: 'pixels',
+    default: 8,
+    seeded: false,
+    control: 'section-gap-slider',
+    preview: true,
+  },
+  {
+    key: 'ui.tilePadding',
+    shape: 'pixels',
+    default: 8,
+    seeded: false,
+    control: 'tile-padding-slider',
+    preview: true,
+  },
+  {
+    key: 'ui.windowPaddingHorizontal',
+    shape: 'pixels',
+    default: 14,
+    seeded: false,
+    control: 'window-padding-horizontal-slider',
+    preview: true,
+  },
+  {
+    key: 'ui.windowPaddingVertical',
+    shape: 'pixels',
+    default: 12,
+    seeded: false,
+    control: 'window-padding-vertical-slider',
+    preview: true,
+  },
   // Unset follows the language's side, so it has no fixed default.
   { key: 'ui.desktopPinNameAlign', shape: oneOf('left', 'center', 'right') },
   // Every desktop pin's text size and icon (#264); a tile's own settings can override them.
@@ -317,6 +390,13 @@ const FIELDS = [
     shape: 'boolean',
     default: true,
     control: 'active-tile-glow',
+    preview: true,
+  },
+  {
+    key: 'ui.hideToolbar',
+    shape: 'boolean',
+    default: false,
+    control: 'hide-toolbar',
     preview: true,
   },
   // Set together by the readable preset, and left unset until it is first used.

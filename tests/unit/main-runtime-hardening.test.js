@@ -563,7 +563,7 @@ describe('main-process wiring safeguards', () => {
     const handlerEnd = mainSource.indexOf("'preview-window-effects'", handlerStart);
     const handlerSource = mainSource.slice(handlerStart, handlerEnd);
     expect(handlerSource).toContain('Number.isFinite(requestedOpacity)');
-    expect(handlerSource).toContain('Number(previousOpacity) || 1');
+    expect(handlerSource).toContain('Number.isFinite(previousOpacity)');
   });
 
   it('does not acknowledge passphrase or recovery mutations before durable persistence', () => {

@@ -85,7 +85,8 @@
     "@mdi/font": "7.4.47",
     "dbus-next": "^0.10.2",
     "electron-log": "^5.4.3",
-    "electron-updater": "^6.8.11"
+    "electron-updater": "^6.8.11",
+    "koffi": "^3.3.8"
   },
   "optionalDependencies": {
     "uiohook-napi": "^1.5.4"

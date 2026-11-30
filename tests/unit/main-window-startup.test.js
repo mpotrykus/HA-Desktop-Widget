@@ -149,6 +149,8 @@ function loadCreateWindow({
       isElevated: () => false,
     },
     keepOutOfTaskbarWhenShown: jest.fn(),
+    applyDesktopLayer: jest.fn(),
+    isDesktopLayerEnabled: () => false,
     applyWindowOpacity: jest.fn(() => 0.95),
     applyFrostedGlass: jest.fn(),
     wireWindowEffectsRefresh: jest.fn(),

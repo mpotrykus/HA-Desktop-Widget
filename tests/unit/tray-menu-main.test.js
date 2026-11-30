@@ -56,6 +56,7 @@ function loadTrayMenu({ isPackaged = true, isDev = false, alwaysOnTop = true } =
     protectAutoHideDuringMenu: (menu) => menu,
     toggleMainWindowFromTrayEntity: jest.fn(),
     applyAlwaysOnTopPreference: jest.fn(),
+    getDesktopLayerTrayItems: () => [],
     refreshTrayMenu: jest.fn(),
     runSerializedConfigMutation: jest.fn((task) => task()),
     log: { warn: jest.fn() },

@@ -73,6 +73,7 @@ describe('the tiles the widget describes for the Omarchy bar', () => {
     const publishOmarchyBarTiles = jest.fn();
     const context = {
       IS_DESKTOP_PIN_MODE: false,
+      IS_SETTINGS_MODE: false,
       haStatesSnapshotReceived: true,
       publishedOmarchyBarTiles: '',
       state: { CONFIG: { omarchyBarEntities: Object.keys(tiles) } },

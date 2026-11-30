@@ -142,31 +142,6 @@
         </button>
         <button
           type="button"
-          id="settings-btn"
-          class="control-btn"
-          data-i18n-title="Settings"
-          title="Settings"
-        >
-          <svg
-            class="icon line-icon"
-            width="16"
-            height="16"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            stroke-width="1.75"
-            stroke-linecap="round"
-            stroke-linejoin="round"
-            aria-hidden="true"
-          >
-            <path
-              d="M9.671 4.136a2.34 2.34 0 0 1 4.659 0 2.34 2.34 0 0 0 3.319 1.915 2.34 2.34 0 0 1 2.33 4.033 2.34 2.34 0 0 0 0 3.831 2.34 2.34 0 0 1-2.33 4.033 2.34 2.34 0 0 0-3.319 1.915 2.34 2.34 0 0 1-4.659 0 2.34 2.34 0 0 0-3.32-1.915 2.34 2.34 0 0 1-2.33-4.033 2.34 2.34 0 0 0 0-3.831A2.34 2.34 0 0 1 6.35 6.051a2.34 2.34 0 0 0 3.319-1.915"
-            />
-            <circle cx="12" cy="12" r="3" />
-          </svg>
-        </button>
-        <button
-          type="button"
           id="minimize-btn"
           class="control-btn"
           data-i18n-title="Minimize"
@@ -406,6 +381,72 @@
               aria-label="Manage Quick Access"
             >
               ➕
+            </button>
+            <button
+              type="button"
+              id="window-lock-btn"
+              class="section-btn"
+              data-i18n-title="Lock window position and size"
+              data-i18n-aria-label="Lock window position and size"
+              title="Lock window position and size"
+              aria-label="Lock window position and size"
+              aria-pressed="false"
+            >
+              <svg
+                class="icon line-icon icon-unlocked"
+                width="16"
+                height="16"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.75"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                aria-hidden="true"
+              >
+                <rect width="18" height="11" x="3" y="11" rx="2" ry="2" />
+                <path d="M7 11V7a5 5 0 0 1 9.9-1" />
+              </svg>
+              <svg
+                class="icon line-icon icon-locked"
+                width="16"
+                height="16"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.75"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                aria-hidden="true"
+              >
+                <rect width="18" height="11" x="3" y="11" rx="2" ry="2" />
+                <path d="M7 11V7a5 5 0 0 1 10 0v4" />
+              </svg>
+            </button>
+            <button
+              type="button"
+              id="settings-btn"
+              class="section-btn"
+              data-i18n-title="Settings"
+              title="Settings"
+            >
+              <svg
+                class="icon line-icon"
+                width="16"
+                height="16"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.75"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                aria-hidden="true"
+              >
+                <path
+                  d="M9.671 4.136a2.34 2.34 0 0 1 4.659 0 2.34 2.34 0 0 0 3.319 1.915 2.34 2.34 0 0 1 2.33 4.033 2.34 2.34 0 0 0 0 3.831 2.34 2.34 0 0 1-2.33 4.033 2.34 2.34 0 0 0-3.319 1.915 2.34 2.34 0 0 1-4.659 0 2.34 2.34 0 0 0-3.32-1.915 2.34 2.34 0 0 1-2.33-4.033 2.34 2.34 0 0 0 0-3.831A2.34 2.34 0 0 1 6.35 6.051a2.34 2.34 0 0 0 3.319-1.915"
+                />
+                <circle cx="12" cy="12" r="3" />
+              </svg>
             </button>
           </div>
         </div>
@@ -1241,9 +1282,24 @@
                     </p>
                   </div>
                   <div class="setting-slider">
-                    <input type="range" id="opacity-slider" min="1" max="100" step="1" value="90" />
+                    <input type="range" id="opacity-slider" min="0" max="100" step="1" value="90" />
                     <span id="opacity-value" class="setting-slider-value">95%</span>
                   </div>
+                </div>
+                <div class="form-group setting-row">
+                  <div class="setting-text">
+                    <label for="hide-toolbar"
+                      ><span data-i18n="Hide toolbar">Hide toolbar</span></label
+                    >
+                    <p
+                      class="form-help"
+                      data-i18n="Hides the title bar and its buttons. Move the mouse to the top edge of the widget to bring it back."
+                    >
+                      Hides the title bar and its buttons. Move the mouse to the top edge of the
+                      widget to bring it back.
+                    </p>
+                  </div>
+                  <input type="checkbox" id="hide-toolbar" />
                 </div>
                 <div class="form-group setting-row">
                   <div class="setting-text">
@@ -1485,6 +1541,207 @@
                     <option value="comfortable" data-i18n="Comfortable">Comfortable</option>
                     <option value="compact" data-i18n="Compact">Compact</option>
                   </select>
+                </div>
+                <div class="form-group setting-row">
+                  <div class="setting-text">
+                    <label for="grid-columns-select" data-i18n="Tile columns">Tile columns</label>
+                    <p
+                      class="form-help"
+                      data-i18n="Fix the number of Quick Access columns, or let the window width decide."
+                    >
+                      Fix the number of Quick Access columns, or let the window width decide.
+                    </p>
+                  </div>
+                  <select id="grid-columns-select">
+                    <option value="auto" data-i18n="Automatic">Automatic</option>
+                    <option value="1">1</option>
+                    <option value="2">2</option>
+                    <option value="3">3</option>
+                    <option value="4">4</option>
+                  </select>
+                </div>
+                <div class="form-group setting-row setting-row-stacked">
+                  <div class="setting-text">
+                    <label for="tile-opacity-slider" data-i18n="Button background opacity"
+                      >Button background opacity</label
+                    >
+                    <p
+                      class="form-help"
+                      data-i18n="How see-through the background behind Quick Access buttons is."
+                    >
+                      How see-through the background behind Quick Access buttons is.
+                    </p>
+                  </div>
+                  <div class="setting-slider">
+                    <input
+                      type="range"
+                      id="tile-opacity-slider"
+                      min="0"
+                      max="100"
+                      step="1"
+                      value="100"
+                    />
+                    <span id="tile-opacity-slider-value" class="setting-slider-value">100%</span>
+                  </div>
+                </div>
+                <div class="form-group setting-row setting-row-stacked">
+                  <div class="setting-text">
+                    <label
+                      for="tile-active-opacity-slider"
+                      data-i18n="“On” button background opacity"
+                      >“On” button background opacity</label
+                    >
+                    <p
+                      class="form-help"
+                      data-i18n="How see-through the background behind Quick Access buttons that are on is."
+                    >
+                      How see-through the background behind Quick Access buttons that are on is.
+                    </p>
+                  </div>
+                  <div class="setting-slider">
+                    <input
+                      type="range"
+                      id="tile-active-opacity-slider"
+                      min="0"
+                      max="100"
+                      step="1"
+                      value="100"
+                    />
+                    <span id="tile-active-opacity-slider-value" class="setting-slider-value"
+                      >100%</span
+                    >
+                  </div>
+                </div>
+                <div class="form-group setting-row setting-row-stacked">
+                  <div class="setting-text">
+                    <label for="tile-gap-slider" data-i18n="Space between buttons"
+                      >Space between buttons</label
+                    >
+                    <p class="form-help" data-i18n="The gap between Quick Access buttons.">
+                      The gap between Quick Access buttons.
+                    </p>
+                  </div>
+                  <div class="setting-slider">
+                    <input type="range" id="tile-gap-slider" min="0" max="32" step="1" value="8" />
+                    <span id="tile-gap-slider-value" class="setting-slider-value" data-unit="px"
+                      >8px</span
+                    >
+                  </div>
+                </div>
+                <div class="form-group setting-row setting-row-stacked">
+                  <div class="setting-text">
+                    <label for="section-gap-slider" data-i18n="Space between sections"
+                      >Space between sections</label
+                    >
+                    <p
+                      class="form-help"
+                      data-i18n="The gap between the weather and time cards, the media player, the Quick Access tabs and the buttons."
+                    >
+                      The gap between the weather and time cards, the media player, the Quick Access
+                      tabs and the buttons.
+                    </p>
+                  </div>
+                  <div class="setting-slider">
+                    <input
+                      type="range"
+                      id="section-gap-slider"
+                      min="0"
+                      max="32"
+                      step="1"
+                      value="8"
+                    />
+                    <span id="section-gap-slider-value" class="setting-slider-value" data-unit="px"
+                      >8px</span
+                    >
+                  </div>
+                </div>
+                <div class="form-group setting-row setting-row-stacked">
+                  <div class="setting-text">
+                    <label for="tile-padding-slider" data-i18n="Space inside buttons"
+                      >Space inside buttons</label
+                    >
+                    <p
+                      class="form-help"
+                      data-i18n="The padding between a Quick Access button's edge and its content."
+                    >
+                      The padding between a Quick Access button's edge and its content.
+                    </p>
+                  </div>
+                  <div class="setting-slider">
+                    <input
+                      type="range"
+                      id="tile-padding-slider"
+                      min="0"
+                      max="32"
+                      step="1"
+                      value="8"
+                    />
+                    <span id="tile-padding-slider-value" class="setting-slider-value" data-unit="px"
+                      >8px</span
+                    >
+                  </div>
+                </div>
+                <div class="form-group setting-row setting-row-stacked">
+                  <div class="setting-text">
+                    <label
+                      for="window-padding-horizontal-slider"
+                      data-i18n="Window side padding"
+                      >Window side padding</label
+                    >
+                    <p
+                      class="form-help"
+                      data-i18n="The space between the window's left and right edges and its content."
+                    >
+                      The space between the window's left and right edges and its content.
+                    </p>
+                  </div>
+                  <div class="setting-slider">
+                    <input
+                      type="range"
+                      id="window-padding-horizontal-slider"
+                      min="0"
+                      max="48"
+                      step="1"
+                      value="14"
+                    />
+                    <span
+                      id="window-padding-horizontal-slider-value"
+                      class="setting-slider-value"
+                      data-unit="px"
+                      >14px</span
+                    >
+                  </div>
+                </div>
+                <div class="form-group setting-row setting-row-stacked">
+                  <div class="setting-text">
+                    <label
+                      for="window-padding-vertical-slider"
+                      data-i18n="Window top and bottom padding"
+                      >Window top and bottom padding</label
+                    >
+                    <p
+                      class="form-help"
+                      data-i18n="The space between the window's top and bottom edges and its content."
+                    >
+                      The space between the window's top and bottom edges and its content.
+                    </p>
+                  </div>
+                  <div class="setting-slider">
+                    <input
+                      type="range"
+                      id="window-padding-vertical-slider"
+                      min="0"
+                      max="48"
+                      step="1"
+                      value="12"
+                    />
+                    <span
+                      id="window-padding-vertical-slider-value"
+                      class="setting-slider-value"
+                      data-unit="px"
+                      >12px</span
+                    >
+                  </div>
                 </div>
                 <div class="form-group setting-row">
                   <div class="setting-text">

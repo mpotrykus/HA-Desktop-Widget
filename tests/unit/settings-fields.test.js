@@ -48,6 +48,7 @@ const SAMPLES = {
   comparisonGraphs: [{ id: 'graph:temps', name: 'Temps', span: 2, entityIds: ['sensor.t_old'] }],
   alwaysOnTop: false,
   hideOnBlur: true,
+  windowLocked: true,
   opacity: 0.8,
   frostedGlass: false,
   entityAlerts: {
@@ -66,6 +67,14 @@ const SAMPLES = {
   'ui.language': 'de',
   'ui.customColors': [{ id: 'custom-1', name: 'Ocean', color: '#123456' }],
   'ui.density': 'compact',
+  'ui.gridColumns': '2',
+  'ui.tileOpacity': 40,
+  'ui.tileActiveOpacity': 70,
+  'ui.tileGap': 12,
+  'ui.sectionGap': 20,
+  'ui.tilePadding': 4,
+  'ui.windowPaddingHorizontal': 20,
+  'ui.windowPaddingVertical': 6,
   'ui.desktopPinNameAlign': 'center',
   'ui.desktopPinSnap': false,
   'ui.desktopPinTextSize': 'large',
@@ -74,6 +83,7 @@ const SAMPLES = {
   'ui.activeTileGlow': false,
   'ui.highContrast': true,
   'ui.opaquePanels': true,
+  'ui.hideToolbar': true,
   'ui.use24HourClock': true,
   'ui.timeFormat': '24-hour',
   'ui.dateFormat': 'long',
@@ -327,6 +337,7 @@ describe('defaults and controls', () => {
       expect(control).not.toBeNull();
       const value = settingValue({}, key);
       if (typeof value === 'boolean') expect(control.type).toBe('checkbox');
+      else if (typeof value === 'number') expect(control.type).toBe('range');
       else expect([...control.options].map((option) => option.value)).toContain(value);
     });
   });

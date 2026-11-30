@@ -400,15 +400,15 @@ describe('tile and device dialog polish', () => {
     expect(value().textContent).toMatch(/2\D+30/);
   });
 
-  it('keeps compact media artwork square', () => {
+  it('fills the compact media tile with its artwork instead of a thumbnail', () => {
     const rule = styles.match(
       /body\.density-compact #quick-controls \.media-player-entity \.control-icon\.has-artwork \{([^}]*)\}/
     );
     expect(rule).not.toBeNull();
-    const width = rule[1].match(/width:\s*([^;]+);/)?.[1];
-    const height = rule[1].match(/height:\s*([^;]+);/)?.[1];
-    expect(width).toBeTruthy();
-    expect(width).toBe(height);
+    expect(rule[1]).toMatch(/width:\s*auto;/);
+    expect(styles).toMatch(
+      /\.media-player-entity \.control-icon\.has-artwork \{[^}]*position:\s*absolute;[^}]*inset:\s*0;/
+    );
   });
 
   describe('reorganize mode', () => {

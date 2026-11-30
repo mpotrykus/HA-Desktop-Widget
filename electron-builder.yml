@@ -97,6 +97,8 @@ files:
   - '!node_modules/uiohook-napi/libuiohook/**/*'
   - '!node_modules/uiohook-napi/src/**/*'
 asar: true
+asarUnpack:
+  - node_modules/koffi/**/*
 compression: normal
 # Electron's fuses, switched in the packaged binary. Left at Electron's defaults, anything on the
 # computer could start the app's own executable as a plain Node.js interpreter

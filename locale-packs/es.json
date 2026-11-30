@@ -2,7 +2,7 @@
   "locale": "es",
   "displayName": "Español",
   "englishName": "Spanish",
-  "version": "1.2.87",
+  "version": "1.2.88",
   "minAppVersion": "3.4.1",
   "notes": "Spanish language pack for HA Desktop Widget.",
   "messages": {
@@ -2285,6 +2285,23 @@
     "Desktop pin text size": "Tamaño del texto de los elementos anclados al escritorio",
     "Enlarges the name and reading on every desktop pin. A tile's own settings can change it for its pin.": "Agranda el nombre y la lectura en todos los elementos anclados al escritorio. La configuración de una tarjeta puede cambiarlo para su elemento anclado.",
     "Show icons on desktop pins": "Mostrar iconos en los elementos anclados al escritorio",
-    "Without its icon, a pin's reading gets its space. A tile's own settings can change it for its pin.": "Sin su icono, la lectura de un elemento anclado ocupa su espacio. La configuración de una tarjeta puede cambiarlo para su elemento anclado."
+    "Without its icon, a pin's reading gets its space. A tile's own settings can change it for its pin.": "Sin su icono, la lectura de un elemento anclado ocupa su espacio. La configuración de una tarjeta puede cambiarlo para su elemento anclado.",
+    "Hide toolbar": "Ocultar la barra de herramientas",
+    "Hides the title bar and its buttons. Move the mouse to the top edge of the widget to bring it back.": "Oculta la barra de título y sus botones. Mueve el ratón al borde superior del widget para volver a mostrarla.",
+    "Tile columns": "Columnas de mosaicos",
+    "Fix the number of Quick Access columns, or let the window width decide.": "Fija el número de columnas de Acceso rápido o deja que decida el ancho de la ventana.",
+    "Button background opacity": "Opacidad del fondo de los botones",
+    "How see-through the background behind Quick Access buttons is.": "Cuánto se transparenta el fondo detrás de los botones de Acceso rápido.",
+    "Lock window position and size": "Bloquear la posición y el tamaño de la ventana",
+    "Unlock window position and size": "Desbloquear la posición y el tamaño de la ventana",
+    "Could not change the window lock": "No se pudo cambiar el bloqueo de la ventana",
+    "“On” button background opacity": "Opacidad del fondo de los botones activados",
+    "How see-through the background behind Quick Access buttons that are on is.": "Cuánto se transparenta el fondo detrás de los botones de Acceso rápido que están activados.",
+    "Space between buttons": "Espacio entre botones",
+    "The gap between Quick Access buttons.": "El espacio entre los botones de Acceso rápido.",
+    "Space inside buttons": "Espacio dentro de los botones",
+    "The padding between a Quick Access button's edge and its content.": "El margen entre el borde de un botón de Acceso rápido y su contenido.",
+    "Space between sections": "Espacio entre secciones",
+    "The gap between the weather and time cards, the media player, the Quick Access tabs and the buttons.": "El espacio entre las tarjetas de tiempo y hora, el reproductor, las pestañas de Acceso rápido y los botones."
   }
 }

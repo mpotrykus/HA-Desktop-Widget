@@ -25,7 +25,7 @@ const PROFILE_SECTION_KEYS = settingsFields.HA_PROFILE_FIELDS;
 const LOCAL_ONLY_UI_KEYS = new Set(settingsFields.LOCAL_ONLY_UI_KEYS);
 
 const MAX_PRIMARY_CARDS = 2;
-const MIN_OPACITY = 0.5;
+const MIN_OPACITY = 0;
 const MAX_OPACITY = 1;
 
 function isPlainObject(value) {

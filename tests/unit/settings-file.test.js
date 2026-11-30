@@ -373,7 +373,7 @@ describe('portable settings files', () => {
     });
 
     test.each([
-      ['an opacity below the slider', { opacity: 0.2 }],
+      ['an opacity below the slider', { opacity: -0.2 }],
       ['an opacity above the slider', { opacity: 5 }],
       ['an unknown theme', { ui: { theme: 'purple' } }],
       ['an unknown density', { ui: { density: 'huge' } }],
@@ -544,12 +544,12 @@ describe('portable settings files', () => {
     });
 
     test('exports stay possible when saved values drifted outside the limits', () => {
-      const live = { ...config, primaryCards: ['a', 'b', 'c'], opacity: 0.2 };
+      const live = { ...config, primaryCards: ['a', 'b', 'c'], opacity: -0.2 };
 
       const settings = parseSettingsFile(serializeSettingsFile(live));
 
       expect(settings.primaryCards).toEqual(['a', 'b']);
-      expect(settings.opacity).toBe(0.5);
+      expect(settings.opacity).toBe(0);
     });
 
     describe('text a person typed that is longer than the fields allow today', () => {

@@ -2,7 +2,7 @@
   "locale": "zh",
   "displayName": "简体中文",
   "englishName": "Chinese (Simplified)",
-  "version": "1.2.87",
+  "version": "1.2.88",
   "minAppVersion": "3.4.1",
   "notes": "Simplified Chinese language pack for HA Desktop Widget.",
   "messages": {
@@ -2285,6 +2285,23 @@
     "Desktop pin text size": "桌面固定项文字大小",
     "Enlarges the name and reading on every desktop pin. A tile's own settings can change it for its pin.": "放大每个桌面固定项上的名称和读数。磁贴自己的设置可以为其固定项更改此项。",
     "Show icons on desktop pins": "在桌面固定项上显示图标",
-    "Without its icon, a pin's reading gets its space. A tile's own settings can change it for its pin.": "不显示图标时，固定项的读数会占用它的空间。磁贴自己的设置可以为其固定项更改此项。"
+    "Without its icon, a pin's reading gets its space. A tile's own settings can change it for its pin.": "不显示图标时，固定项的读数会占用它的空间。磁贴自己的设置可以为其固定项更改此项。",
+    "Hide toolbar": "隐藏工具栏",
+    "Hides the title bar and its buttons. Move the mouse to the top edge of the widget to bring it back.": "隐藏标题栏及其按钮。将鼠标移到小组件顶部边缘即可重新显示。",
+    "Tile columns": "磁贴列数",
+    "Fix the number of Quick Access columns, or let the window width decide.": "固定快速访问的列数，或由窗口宽度决定。",
+    "Button background opacity": "按钮背景不透明度",
+    "How see-through the background behind Quick Access buttons is.": "快速访问按钮背后的背景有多透明。",
+    "Lock window position and size": "锁定窗口位置和大小",
+    "Unlock window position and size": "解锁窗口位置和大小",
+    "Could not change the window lock": "无法更改窗口锁定",
+    "“On” button background opacity": "“开启”按钮背景不透明度",
+    "How see-through the background behind Quick Access buttons that are on is.": "处于开启状态的快速访问按钮背后的背景有多透明。",
+    "Space between buttons": "按钮间距",
+    "The gap between Quick Access buttons.": "快速访问按钮之间的间距。",
+    "Space inside buttons": "按钮内边距",
+    "The padding between a Quick Access button's edge and its content.": "快速访问按钮边缘与其内容之间的间距。",
+    "Space between sections": "分区间距",
+    "The gap between the weather and time cards, the media player, the Quick Access tabs and the buttons.": "天气和时间卡片、媒体播放器、快速访问标签页与按钮之间的间距。"
   }
 }

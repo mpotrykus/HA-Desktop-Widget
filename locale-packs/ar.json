@@ -2,7 +2,7 @@
   "locale": "ar",
   "displayName": "العربية",
   "englishName": "Arabic",
-  "version": "1.2.88",
+  "version": "1.2.89",
   "minAppVersion": "3.4.1",
   "notes": "Arabic language pack for HA Desktop Widget.",
   "messages": {
@@ -2285,6 +2285,23 @@
     "Desktop pin text size": "حجم النص في العناصر المثبتة على سطح المكتب",
     "Enlarges the name and reading on every desktop pin. A tile's own settings can change it for its pin.": "يكبّر الاسم والقراءة في كل العناصر المثبتة على سطح المكتب. يمكن لإعدادات البطاقة تغييره لعنصرها المثبت.",
     "Show icons on desktop pins": "إظهار الأيقونات في العناصر المثبتة على سطح المكتب",
-    "Without its icon, a pin's reading gets its space. A tile's own settings can change it for its pin.": "من دون أيقونته، تأخذ قراءة العنصر المثبت مكانها. يمكن لإعدادات البطاقة تغييره لعنصرها المثبت."
+    "Without its icon, a pin's reading gets its space. A tile's own settings can change it for its pin.": "من دون أيقونته، تأخذ قراءة العنصر المثبت مكانها. يمكن لإعدادات البطاقة تغييره لعنصرها المثبت.",
+    "Hide toolbar": "إخفاء شريط الأدوات",
+    "Hides the title bar and its buttons. Move the mouse to the top edge of the widget to bring it back.": "يخفي شريط العنوان وأزراره. حرّك الماوس إلى الحافة العليا للأداة لإظهاره مجددًا.",
+    "Tile columns": "أعمدة البلاطات",
+    "Fix the number of Quick Access columns, or let the window width decide.": "حدد عدد أعمدة الوصول السريع، أو دع عرض النافذة يقرر.",
+    "Button background opacity": "شفافية خلفية الأزرار",
+    "How see-through the background behind Quick Access buttons is.": "مدى شفافية الخلفية خلف أزرار الوصول السريع.",
+    "Lock window position and size": "قفل موضع النافذة وحجمها",
+    "Unlock window position and size": "إلغاء قفل موضع النافذة وحجمها",
+    "Could not change the window lock": "تعذر تغيير قفل النافذة",
+    "“On” button background opacity": "شفافية خلفية الأزرار المفعّلة",
+    "How see-through the background behind Quick Access buttons that are on is.": "مدى شفافية الخلفية خلف أزرار الوصول السريع المفعّلة.",
+    "Space between buttons": "المسافة بين الأزرار",
+    "The gap between Quick Access buttons.": "المسافة بين أزرار الوصول السريع.",
+    "Space inside buttons": "المسافة داخل الأزرار",
+    "The padding between a Quick Access button's edge and its content.": "المسافة بين حافة زر الوصول السريع ومحتواه.",
+    "Space between sections": "المسافة بين الأقسام",
+    "The gap between the weather and time cards, the media player, the Quick Access tabs and the buttons.": "المسافة بين بطاقتي الطقس والوقت ومشغّل الوسائط وعلامات تبويب الوصول السريع والأزرار."
   }
 }

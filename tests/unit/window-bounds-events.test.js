@@ -305,6 +305,7 @@ describe('desktop pin bounds on Linux', () => {
       getWindowTransparencyOptions: () => ({ transparent: true, backgroundColor: '#00000000' }),
       hardenRendererNavigation: jest.fn(),
       keepOutOfTaskbarWhenShown: jest.fn(),
+      applyDesktopLayer: jest.fn(),
       placeLayerWindow: jest.fn(),
       applyWindowOpacity: jest.fn(),
       applyDesktopPinWindowShape: jest.fn(),
