@@ -292,6 +292,7 @@ function createRendererHarness() {
       const mockUi = {
         initUpdateUI: jest.fn(),
         renderActiveTab: jest.fn(),
+        describeQuickAccessTile: jest.fn(() => null),
         ensureEntityCacheScope: jest.fn(),
         updateMediaTile: jest.fn(),
         renderPrimaryCards: jest.fn(),

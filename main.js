@@ -108,6 +108,7 @@ let omarchyBarCommandServer = null;
 let omarchyBarEntry = { present: false, entities: null, barEntities: null };
 // The renderer's descriptions of the Quick Access tiles the bar shows, and their line icons.
 const omarchyBarTiles = new Map();
+let trayQuickControls = [];
 const omarchyBarIcons = new Map();
 // A bar click can start a fresh widget with `--entity-action` when the status file outlived a
 // crashed one. That request waits here until the renderer has described the entity's tile.
@@ -5659,12 +5660,32 @@ function protectAutoHideDuringMenu(menu) {
   return menu;
 }
 
+function getTrayQuickControlItems() {
+  if (!trayQuickControls.length || latestHaConnectionState !== 'connected') return [];
+  return [
+    {
+      label: mainT('Quick Controls'),
+      submenu: trayQuickControls.map((control) => ({
+        label: control.name,
+        type: control.action === 'toggle' ? 'checkbox' : 'normal',
+        checked: control.action === 'toggle' && control.active,
+        click: () => {
+          if (mainWindow && !mainWindow.isDestroyed()) {
+            mainWindow.webContents.send('tray-quick-control-action', { entityId: control.id });
+          }
+        },
+      })),
+    },
+  ];
+}
+
 function buildTrayContextMenu() {
   const menu = Menu.buildFromTemplate([
     {
       label: mainT('Show/Hide'),
       click: () => toggleMainWindowFromTrayEntity(),
     },
+    ...getTrayQuickControlItems(),
     ...getDesktopLayerTrayItems(),
     {
       label: mainT('Always on Top'),
@@ -7061,7 +7082,9 @@ ipcRoutes.handle('publish-ha-connection-state', (_sender, status) => {
   if (!['connecting', 'connected', 'disconnected', 'auth-failed'].includes(status)) {
     return { success: false, error: 'Invalid connection state' };
   }
+  const connectionChanged = latestHaConnectionState !== status;
   latestHaConnectionState = status;
+  if (connectionChanged && trayQuickControls.length) refreshTrayMenu();
   Object.keys(config?.desktopPins || {}).forEach((entityId) => {
     sendDesktopPinUpdate(entityId, { type: 'connection' });
   });
@@ -7094,6 +7117,23 @@ ipcRoutes.handle('publish-omarchy-bar-tiles', (_sender, payload) => {
   omarchyBarPublisher.update();
   deliverPendingOmarchyBarAction();
   return { success: true, count: omarchyBarTiles.size };
+});
+
+ipcRoutes.handle('publish-tray-quick-controls', (_sender, controls) => {
+  const cleaned = (Array.isArray(controls) ? controls : [])
+    .map((control) => {
+      const id = normalizeEntityId(control?.id);
+      const name = typeof control?.name === 'string' ? control.name.trim().slice(0, 80) : '';
+      if (!id || !name) return null;
+      if (control.action !== 'toggle' && control.action !== 'activate') return null;
+      return { id, name, action: control.action, active: control.active === true };
+    })
+    .filter(Boolean)
+    .slice(0, 25);
+  if (JSON.stringify(cleaned) === JSON.stringify(trayQuickControls)) return { success: true };
+  trayQuickControls = cleaned;
+  refreshTrayMenu();
+  return { success: true, count: cleaned.length };
 });
 
 ipcRoutes.handle('publish-ha-unit-system', (_sender, unitSystem) => {

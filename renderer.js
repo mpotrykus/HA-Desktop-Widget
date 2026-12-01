@@ -292,6 +292,7 @@ let desktopPinPublishedIds = new Set();
 let haStatesSnapshotReceived = false;
 // The Omarchy bar tiles last sent to main, serialized, so unchanged sets are not sent again.
 let publishedOmarchyBarTiles = '';
+let publishedTrayQuickControls = '';
 const UI_TICK_ACTIVE_INTERVAL_MS = 1000;
 const UI_TICK_IDLE_POLL_INTERVAL_MS = 15000;
 const UI_TICK_MINUTE_BUFFER_MS = 50;
@@ -682,6 +683,45 @@ function publishOmarchyBarTiles({ force = false } = {}) {
   });
 }
 
+const TRAY_QUICK_CONTROLS_LIMIT = 25;
+
+/**
+ * The tray menu lists the favorites that a click can toggle or activate, so main needs each one's
+ * name and whether it is on. Sent only when that list differs from the last one sent.
+ */
+function publishTrayQuickControls({ force = false } = {}) {
+  if (IS_DESKTOP_PIN_MODE || IS_SETTINGS_MODE) return;
+  const ids = Array.isArray(state.CONFIG?.favoriteEntities) ? state.CONFIG.favoriteEntities : [];
+  if (!ids.length && !publishedTrayQuickControls) return;
+  if (ids.length && !haStatesSnapshotReceived) return;
+  const controls = [];
+  for (const entityId of ids) {
+    if (controls.length >= TRAY_QUICK_CONTROLS_LIMIT) break;
+    const tile = ui.describeQuickAccessTile(entityId);
+    if (!tile || !tile.available || tile.missing) continue;
+    if (tile.action !== 'toggle' && tile.action !== 'activate') continue;
+    controls.push({
+      id: entityId,
+      name: tile.name,
+      action: tile.action,
+      active: !!tile.active,
+    });
+  }
+  const serialized = JSON.stringify(controls);
+  if (!force && serialized === publishedTrayQuickControls) return;
+  publishedTrayQuickControls = serialized;
+  window.electronAPI.publishTrayQuickControls?.(controls)?.catch((error) => {
+    log.warn('Failed to publish tray quick controls:', error);
+  });
+}
+
+function publishChangedTrayQuickControls(changes) {
+  const favorites = state.CONFIG?.favoriteEntities;
+  if (Array.isArray(favorites) && changes.some(({ entityId }) => favorites.includes(entityId))) {
+    publishTrayQuickControls();
+  }
+}
+
 // --- What the widget does with each batch of state changes ---
 // The session's feed (src/ha-session.js) delivers them once a frame, or within 50 ms while the
 // window is hidden; each consumer below subscribes to it, in this order.
@@ -776,6 +816,7 @@ function hasVisibleTimersToTick() {
 }
 
 haSession.subscribe(publishChangedOmarchyBarTiles);
+haSession.subscribe(publishChangedTrayQuickControls);
 haSession.subscribe(publishChangedDesktopPins);
 haSession.subscribe(drawStateChanges);
 // The Right now page is made of whatever is on or needs attention, so any change can add a tile to
@@ -2165,6 +2206,7 @@ function applyRendererConfig(nextConfig) {
   configStore.adopt(normalizedGraphs.config);
   ui.ensureEntityCacheScope();
   publishOmarchyBarTiles();
+  publishTrayQuickControls();
   // Kept local: the migration write below can echo back synchronously and re-enter this function
   // before the appearance pass runs, and that inner call must not decide the outer pass.
   const change = describeRendererConfigChange(
@@ -2754,6 +2796,7 @@ haSession.on('snapshot', ({ entityIds }) => {
   // entities that an in-flight publish still carries.
   refreshDesktopPinStatePublishing({ force: true, coalesce: false });
   publishOmarchyBarTiles({ force: true });
+  publishTrayQuickControls({ force: true });
   updateMainConnectionState('connected');
   setConnectedStatus();
   // Whatever the failure toasts said is over: a red "unable to reach Home Assistant"
@@ -2962,6 +3005,12 @@ window.electronAPI.onOmarchyBarEntityAction?.(({ entityId, kind, command, value 
   if (kind === 'set') ui.executeQuickAccessControl(entity, command, value);
   else if (kind === 'controls') ui.openEntityControls(entity);
   else ui.executeEntityPrimaryAction(entity, { source: 'omarchy-bar' });
+});
+
+window.electronAPI.onTrayQuickControlAction?.(({ entityId } = {}) => {
+  const resolvedEntityId = utils.resolveEntityId(entityId, state.STATES) || entityId;
+  const entity = state.STATES[resolvedEntityId];
+  if (entity) ui.executeEntityPrimaryAction(entity, { source: 'tray-menu' });
 });
 
 // What the Settings window previews, shown here as it changes; 'reset' puts the saved look back.

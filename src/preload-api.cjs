@@ -205,6 +205,7 @@ function createElectronApi(ipcRenderer, platform) {
     focusWindow: () => invoke('focus-window'),
     showWindow: () => invoke('show-window'),
     publishOmarchyBarTiles: (payload) => invoke('publish-omarchy-bar-tiles', payload),
+    publishTrayQuickControls: (controls) => invoke('publish-tray-quick-controls', controls),
     focusDesktopPin: (entityId) => invoke('focus-desktop-pin', entityId),
     restartApp: () => invokeChecked('restart-app'),
     quitApp: () => invoke('quit-app'),
@@ -257,6 +258,7 @@ function createElectronApi(ipcRenderer, platform) {
 
     onHotkeyTriggered: (callback) => subscribe('hotkey-triggered', callback),
     onOmarchyBarEntityAction: (callback) => subscribe('omarchy-bar-entity-action', callback),
+    onTrayQuickControlAction: (callback) => subscribe('tray-quick-control-action', callback),
     onHotkeyRegistrationFailed: (callback) => subscribe('hotkey-registration-failed', callback),
     onAutoUpdate: (callback) => subscribe('auto-update', callback),
     onUiPreview: (callback) => subscribe('ui-preview', callback),

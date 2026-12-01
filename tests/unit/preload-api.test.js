@@ -136,6 +136,7 @@ describe('preload Electron API', () => {
       ['focusWindow', [], 'focus-window', []],
       ['showWindow', [], 'show-window', []],
       ['publishOmarchyBarTiles', [objectArg], 'publish-omarchy-bar-tiles', [objectArg]],
+      ['publishTrayQuickControls', [[]], 'publish-tray-quick-controls', [[]]],
       ['focusDesktopPin', ['light.office'], 'focus-desktop-pin', ['light.office']],
       ['restartApp', [], 'restart-app', []],
       ['quitApp', [], 'quit-app', []],
@@ -210,6 +211,7 @@ describe('preload Electron API', () => {
     const listeners = [
       ['onHotkeyTriggered', 'hotkey-triggered'],
       ['onOmarchyBarEntityAction', 'omarchy-bar-entity-action'],
+      ['onTrayQuickControlAction', 'tray-quick-control-action'],
       ['onHotkeyRegistrationFailed', 'hotkey-registration-failed'],
       ['onAutoUpdate', 'auto-update'],
       ['onProfileSyncStatus', 'profile-sync-status'],

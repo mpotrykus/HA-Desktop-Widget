@@ -57,6 +57,7 @@ function loadTrayMenu({ isPackaged = true, isDev = false, alwaysOnTop = true } =
     toggleMainWindowFromTrayEntity: jest.fn(),
     applyAlwaysOnTopPreference: jest.fn(),
     getDesktopLayerTrayItems: () => [],
+    getTrayQuickControlItems: () => [],
     refreshTrayMenu: jest.fn(),
     runSerializedConfigMutation: jest.fn((task) => task()),
     log: { warn: jest.fn() },
