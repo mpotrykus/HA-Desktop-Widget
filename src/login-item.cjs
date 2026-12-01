@@ -50,9 +50,11 @@ function createLoginItem({
   else if (platform === 'linux') adapter = createLinuxAdapter({ app, pkg, appName, env, log });
   else adapter = createElectronAdapter({ app, log });
 
+  const sourceRun = platform === 'win32' && app.isPackaged === false;
+
   return {
     getSettings() {
-      if (isolated) return { openAtLogin: false, supported: false };
+      if (isolated || sourceRun) return { openAtLogin: false, supported: false };
       try {
         return { openAtLogin: adapter.isEnabled(), supported: true };
       } catch (error) {
@@ -62,6 +64,13 @@ function createLoginItem({
     },
 
     setOpenAtLogin(openAtLogin) {
+      if (sourceRun) {
+        return {
+          success: false,
+          supported: false,
+          error: 'Startup is unavailable when running from source',
+        };
+      }
       if (isolated) {
         return {
           success: false,
@@ -85,7 +94,7 @@ function createLoginItem({
     },
 
     repairOnStartup() {
-      if (isolated) return;
+      if (isolated || sourceRun) return;
       adapter.repairOnStartup();
     },
   };
